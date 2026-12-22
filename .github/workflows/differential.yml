@@ -3,17 +3,12 @@ name: Differential testing
 # Differential testing: run pymsi and LessMsi -- two independent MSI parsers --
 # over the same fixture packages (tests/msi_fixtures.json) and compare their
 # output: table listings, row counts, primary keys, ProductVersion, and
-# extracted files.  Disagreements point at bugs in either implementation.  The
-# weekly scheduled run catches fixture URL rot on Microsoft's CDN early.
+# extracted files.  Disagreements point at bugs in either implementation.
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
   pull_request:
     branches: [ main ]
-  schedule:
-    - cron: "37 6 * * 1"  # Mondays 06:37 UTC
 
 jobs:
   lessmsi:

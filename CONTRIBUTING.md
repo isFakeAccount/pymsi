@@ -94,7 +94,7 @@ poetry run pytest tests/test_lessmsi_differential.py
 $env:PYMSI_TEST_MSI_DIR = "C:\path\to\msis"; poetry run pytest tests/test_lessmsi_differential.py
 ```
 
-A dedicated CI pipeline runs these tests on `windows-latest`, including a weekly scheduled run (see `.github/workflows/differential.yml`).
+A dedicated CI pipeline runs these tests on `windows-latest` for every pull request (see `.github/workflows/differential.yml`).
 
 ## Code of Conduct
 
