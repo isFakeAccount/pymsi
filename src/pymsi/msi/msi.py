@@ -18,7 +18,7 @@ T = TypeVar("T")
 
 
 class Msi:
-    def __init__(self, package: Package, load_data: bool = False, strict: bool = True) -> None:
+    def __init__(self, package: Package, load_data: bool = False) -> None:
         self.package = package
         self.warnings: list[str] = []
 
@@ -47,7 +47,7 @@ class Msi:
             for directory in self.directories.values()
             if directory._parent is None or directory.id == directory._parent
         ]
-        self.root = self._load_root(strict)
+        self.root = self._load_root()
 
     def _load_map(self, type_val: Callable[[dict[str, Any]], T], name: str) -> dict[str | int, T]:
         table = self.package.get(name)
@@ -122,16 +122,13 @@ class Msi:
                 with path.open("rb") as f:
                     media._populate(f.read())
 
-    def _load_root(self, strict: bool) -> Directory:
-        if len(self.roots) != 1:
-            # Raise error in strict mode
-            if strict:
-                for root in self.roots:
-                    root.pretty_print()
-                raise ValueError(
-                    f"There should be exactly one root directory in the file tree. Found {len(self.roots)}."
-                )
+    def _load_root(self) -> Directory:
+        if not self.roots:
+            raise ValueError(
+                "There should be exactly one root directory in the file tree. Found 0."
+            )
 
+        if len(self.roots) > 1:
             # Pick TARGETDIR if it exists as the root
             for root in self.roots:
                 if root.id == "TARGETDIR":

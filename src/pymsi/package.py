@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import io
+import logging
 import mmap
 from collections.abc import Iterator, Mapping
 from pathlib import Path
@@ -20,9 +21,11 @@ from pymsi.summary import Summary
 from pymsi.table import Table
 from pymsi.tables import TABLE_COLUMNS, TABLE_TABLES, TABLE_VALIDATION
 
+_logger = logging.getLogger(__name__)
+
 
 class Package:
-    def __init__(self, path_or_bytesio: Path | io.BytesIO | mmap.mmap, strict: bool = True) -> None:
+    def __init__(self, path_or_bytesio: Path | io.BytesIO | mmap.mmap) -> None:
         if isinstance(path_or_bytesio, Path):
             self.path: Path | None = path_or_bytesio.resolve(True)
             self.file: IO[bytes] | mmap.mmap = self.path.open("rb")
@@ -32,7 +35,7 @@ class Package:
         self.tables: dict[str, Table] = {}
         self.ole: olefile.OleFileIO | None = None
         self.summary: Summary | None = None
-        self._load(strict=strict)
+        self._load()
 
     def _require_ole(self) -> olefile.OleFileIO:
         """Return the OLE file object, raising if the package storage is not loaded."""
@@ -41,7 +44,7 @@ class Package:
             raise RuntimeError("Package OLE storage is not loaded")
         return ole
 
-    def _load(self, strict: bool) -> None:
+    def _load(self) -> None:
         self.ole = olefile.OleFileIO(cast(IO[bytes], self.file))
 
         with self.ole.openstream(SUMMARY_INFO_STREAM_NAME) as stream:
@@ -61,7 +64,7 @@ class Package:
 
         columns = self._read_columns()
         self.tables = {name: Table(name, columns[name]) for name in table_names}
-        self._read_validations(strict=strict)
+        self._read_validations()
         self.tables[TABLE_TABLES.name] = copy.copy(TABLE_TABLES)
         self.tables[TABLE_COLUMNS.name] = copy.copy(TABLE_COLUMNS)
 
@@ -86,7 +89,7 @@ class Package:
             for name, cols in columns.items()
         }
 
-    def _read_validations(self, strict: bool) -> None:
+    def _read_validations(self) -> None:
         ole = self._require_ole()
         if not ole.exists(TABLE_VALIDATION.stream_name()):
             return
@@ -132,19 +135,19 @@ class Package:
 
                 if table_name not in self.tables:
                     if table_name not in nonexistent_tables:
-                        if strict:
-                            print(
-                                f"Warning: Table {table_name} not found in package, skipping validation"
-                            )
+                        _logger.debug(
+                            "Table %s not found in package, skipping validation", table_name
+                        )
                         nonexistent_tables.add(table_name)
                     continue
 
                 column = self.tables[table_name].column(column_name)
                 if column is None:
-                    if strict:
-                        print(
-                            f"Warning: Column {column_name} not found in table {table_name}, skipping validation"
-                        )
+                    _logger.debug(
+                        "Column %s not found in table %s, skipping validation",
+                        column_name,
+                        table_name,
+                    )
                     continue
                 if is_nullable:
                     column.mark_nullable()

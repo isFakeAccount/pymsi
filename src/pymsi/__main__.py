@@ -104,7 +104,7 @@ def run_tables(args: argparse.Namespace, package: Package) -> None:
 def run_dump(args: argparse.Namespace, package: Package) -> None:
     """Print the component, directory, and file tree stored in the MSI file."""
 
-    msi = pymsi.Msi(package, load_data=True, strict=args.strict)
+    msi = pymsi.Msi(package, load_data=True)
     msi.pretty_print()
 
 
@@ -112,7 +112,7 @@ def run_test(args: argparse.Namespace, package: Package) -> None:
     """Check whether the file is a valid MSI file."""
 
     try:
-        pymsi.Msi(package, load_data=True, strict=args.strict)
+        pymsi.Msi(package, load_data=True)
     except Exception:
         print(f"Invalid .msi file: {package.path}")
         traceback.print_exc()
@@ -165,7 +165,7 @@ def run_extract(args: argparse.Namespace, package: Package) -> None:
 
     print(f"Loading MSI file: {package.path}")
 
-    msi = pymsi.Msi(package, load_data=True, strict=args.strict)
+    msi = pymsi.Msi(package, load_data=True)
 
     folders: list[CabFolder] = []
     for media in msi.medias.values():
@@ -248,15 +248,6 @@ def main() -> None:
     msi_parser = argparse.ArgumentParser(add_help=False)
     msi_parser.add_argument("msi_file", type=Path, help="Path to the MSI file")
 
-    # Parent parser for strict mode options
-    strict_parser = argparse.ArgumentParser(add_help=False)
-    strict_parser.add_argument(
-        "--strict",
-        action=argparse.BooleanOptionalAction,
-        default=True,
-        help="Enforce strict MSI validation (use --no-strict to relax checks). Default is True.",
-    )
-
     # tables
     tables_parser = subparsers.add_parser(
         "tables", parents=[msi_parser], help="List all tables in the MSI file"
@@ -265,13 +256,13 @@ def main() -> None:
 
     # dump
     dump_parser = subparsers.add_parser(
-        "dump", parents=[msi_parser, strict_parser], help="Dump the contents of the MSI file"
+        "dump", parents=[msi_parser], help="Dump the contents of the MSI file"
     )
     dump_parser.set_defaults(func=run_dump)
 
     # test
     test_parser = subparsers.add_parser(
-        "test", parents=[msi_parser, strict_parser], help="Check if the file is a valid MSI file"
+        "test", parents=[msi_parser], help="Check if the file is a valid MSI file"
     )
     test_parser.set_defaults(func=run_test)
 
@@ -285,7 +276,7 @@ def main() -> None:
     customactions_parser = subparsers.add_parser(
         "customactions",
         aliases=["ca"],
-        parents=[msi_parser, strict_parser],
+        parents=[msi_parser],
         help="Decode custom actions and static invocation sites",
     )
     customactions_parser.add_argument(
@@ -296,7 +287,7 @@ def main() -> None:
     # analyze
     analyze_parser = subparsers.add_parser(
         "analyze",
-        parents=[msi_parser, strict_parser],
+        parents=[msi_parser],
         help="Summarize installer behavior for review",
     )
     analyze_parser.add_argument("--json", action="store_true", help="Write machine-readable JSON")
@@ -314,7 +305,7 @@ def main() -> None:
     # extract
     extract_parser = subparsers.add_parser(
         "extract",
-        parents=[msi_parser, strict_parser],
+        parents=[msi_parser],
         help="Extract files from the MSI file",
     )
     extract_parser.add_argument(
@@ -344,8 +335,7 @@ def main() -> None:
         if not args.msi_file.exists():
             print(f"Error: File '{args.msi_file}' not found.")
             sys.exit(1)
-        strict = getattr(args, "strict", False)
-        package = pymsi.Package(args.msi_file, strict=strict)
+        package = pymsi.Package(args.msi_file)
         try:
             args.func(args, package)
         except KeyboardInterrupt:

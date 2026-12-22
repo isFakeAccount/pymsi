@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from pymsi.msi.component import Component
     from pymsi.msi.remove_file import RemoveFile
     from pymsi.msi.shortcut import Shortcut
+
+_logger = logging.getLogger(__name__)
 
 
 # https://learn.microsoft.com/en-us/windows/win32/msi/directory-table
@@ -19,8 +22,12 @@ class Directory:
         # Target is the actual install location, but files could be overlapped
         # If we decide to install all files
         if ":" in self.name:
-            print(f"Warning: Directory has a target/source name: {self.name}")
-            print("The directory structure may not be accurate.")
+            _logger.debug(
+                "Directory %r has a target/source name: %s. "
+                "The directory structure may not be accurate.",
+                self.id,
+                self.name,
+            )
             target_dir, source_dir = self.name.split(":", 1)
             self.name = source_dir
 
@@ -49,8 +56,10 @@ class Directory:
     def _populate(self, directory_map: dict[str, Directory]) -> None:
         if self._parent and self._parent != self.id:
             if self._parent not in directory_map:
-                print(
-                    f"Warning: Parent directory '{self._parent}' not found for directory '{self.id}'."
+                _logger.warning(
+                    "Parent directory '%s' not found for directory '%s'.",
+                    self._parent,
+                    self.id,
                 )
                 directory_map[self._parent] = Directory(
                     {"Directory": self._parent, "Directory_Parent": "TARGETDIR", "DefaultDir": "."}
