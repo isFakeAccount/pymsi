@@ -40,6 +40,7 @@ import csv
 import hashlib
 import io
 import json
+import locale
 import os
 import shutil
 import subprocess
@@ -58,13 +59,12 @@ CACHE_DIR = Path(os.environ.get("PYMSI_MSI_CACHE", str(Path(__file__).parent / "
 LOCAL_MSI_DIR = os.environ.get("PYMSI_TEST_MSI_DIR")
 SAMPLE_LIMIT = int(os.environ.get("PYMSI_DIFFERENTIAL_SAMPLES", "0"))  # 0 = use all
 
-pytestmark = [
-    pytest.mark.differential,
-    pytest.mark.skipif(
-        shutil.which("lessmsi") is None,
-        reason="lessmsi CLI not found on PATH",
-    ),
-]
+requires_lessmsi = pytest.mark.skipif(
+    shutil.which("lessmsi") is None,
+    reason="lessmsi CLI not found on PATH",
+)
+
+pytestmark = [pytest.mark.differential]
 
 
 class LessMsiError(RuntimeError):
@@ -171,6 +171,30 @@ def sample_msis() -> list[Path]:
     return result
 
 
+def _decode_lessmsi_output(raw: bytes) -> str:
+    """Decode lessmsi's stdout, which is not necessarily valid in the host's locale encoding.
+
+    lessmsi writes its CSV through the .NET console, so the byte encoding follows the environment
+    rather than the package data: under a code page 437 console, non-ASCII text degrades to ``?``
+    (pure ASCII), but on GitHub's Windows runners the same binary writes UTF-8 -- the Traditional
+    Chinese in ``vcpp_crt``'s ``CustomAction.Target`` arrives as multi-byte sequences whose
+    continuation bytes (``0x81``) are undefined in cp1252.  ``subprocess(text=True)`` decodes with
+    the locale encoding inside the reader thread and dies on such bytes, which surfaces as a
+    ``None`` stdout instead of the data.  Trying UTF-8 first keeps lossless output exact; the
+    locale fallback with replacement guarantees a single hostile byte can never take the suite
+    down.
+
+    :param raw: Raw stdout bytes emitted by the lessmsi process.
+
+    :returns: The decoded text.
+
+    """
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode(locale.getpreferredencoding(False), errors="replace")
+
+
 def run_lessmsi(*args: str) -> str:
     """Run the lessmsi CLI and return its stdout.
 
@@ -182,11 +206,15 @@ def run_lessmsi(*args: str) -> str:
         output rather than standard error.
 
     """
-    proc = subprocess.run(["lessmsi", *args], capture_output=True, text=True, timeout=600)
-    lines = proc.stdout.strip().splitlines()
+    # Capture bytes instead of using ``text=True``: the latter decodes inside the subprocess
+    # reader thread with the host locale encoding and crashes on bytes it cannot map (see
+    # ``_decode_lessmsi_output``).  Decoding here keeps that failure mode out of the thread.
+    proc = subprocess.run(["lessmsi", *args], capture_output=True, timeout=600)
+    output = _decode_lessmsi_output(proc.stdout)
+    lines = output.strip().splitlines()
     if lines and lines[0].startswith("Error:"):
-        raise LessMsiError(proc.stdout.strip())
-    return proc.stdout
+        raise LessMsiError(output.strip())
+    return output
 
 
 def lessmsi_table_rows(msi: Path, table_name: str) -> list[dict[str, str]] | None:
@@ -225,6 +253,32 @@ def _file_multiset(root: Path) -> Counter[tuple[str, str]]:
     return result
 
 
+def test_decode_lessmsi_output_survives_hostile_bytes() -> None:
+    """The stdout decoder must never crash, whatever bytes lessmsi emits.
+
+    lessmsi's console encoding follows the environment -- the host ANSI code page on some
+    machines, UTF-8 on GitHub's Windows runners -- and cp1252 (the runner locale encoding)
+    cannot map bytes like ``0x81`` that appear in UTF-8-encoded non-ASCII text.  A non-robust
+    decode used to raise inside the subprocess reader thread and surface as
+    ``AttributeError: 'NoneType' object has no attribute 'strip'``.  This regression guard runs
+    with or without lessmsi installed.
+
+    """
+    # Pure ASCII: what lessmsi writes on machines that degrade non-ASCII text to '?'.
+    assert _decode_lessmsi_output(b"Action,Type\r\nCA1,19\r\n") == "Action,Type\r\nCA1,19\r\n"
+
+    # UTF-8 multi-byte text: what the Windows runners write.  U+8981 encodes to E8 A6 81, so this
+    # exercises the 0x81 byte that cp1252 leaves undefined.
+    text = "若要安裝這項產品"
+    utf8 = text.encode("utf-8")
+    assert b"\x81" in utf8
+    assert _decode_lessmsi_output(utf8) == text
+
+    # Bytes invalid in both UTF-8 and the locale encoding must not raise.
+    assert isinstance(_decode_lessmsi_output(b"\x81\x8d\x8f\x90\x9d"), str)
+
+
+@requires_lessmsi
 def test_table_listing_parity(sample_msis: list[Path]) -> None:
     """The set of tables pymsi loads should match lessmsi's _Tables listing."""
     for msi_path in sample_msis:
@@ -244,6 +298,7 @@ def test_table_listing_parity(sample_msis: list[Path]) -> None:
         )
 
 
+@requires_lessmsi
 def test_table_rows_and_keys_parity(sample_msis: list[Path]) -> None:
     """Every table should have the same row count and primary keys in both tools."""
     for msi_path in sample_msis:
@@ -289,6 +344,7 @@ def test_table_rows_and_keys_parity(sample_msis: list[Path]) -> None:
                 )
 
 
+@requires_lessmsi
 def test_product_version_parity(sample_msis: list[Path]) -> None:
     """pymsi should report the same ProductVersion as lessmsi."""
     for msi_path in sample_msis:
@@ -307,6 +363,7 @@ def test_product_version_parity(sample_msis: list[Path]) -> None:
         )
 
 
+@requires_lessmsi
 def test_extraction_parity(sample_msis: list[Path], tmp_path: Path) -> None:
     """Files extracted by pymsi should match lessmsi's extraction byte for byte.
 
