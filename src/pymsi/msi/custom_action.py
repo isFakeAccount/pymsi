@@ -1,9 +1,10 @@
 """Low-level decoding and collection of Windows Installer custom actions.
 
-This module stays deliberately independent of the higher-level behavior analyzer.
-It decodes exact ``CustomAction.Type`` values, preserves the raw row fields, and
-records the package locations that can invoke each action.  Security tools can
-use these helpers without opting into findings that utilize heuristics.
+This module stays deliberately independent of the higher-level behavior analyzer. It decodes exact
+``CustomAction.Type`` values, preserves the raw row fields, and records the package locations that
+can invoke each action. Security tools can use these helpers without opting into findings that
+utilize heuristics.
+
 """
 
 from __future__ import annotations
@@ -447,10 +448,10 @@ def _word(value: Any, field_name: str) -> int:
 def decode_custom_action_type(value: Any, extended_type: Any = 0) -> CustomActionTypeInfo:
     """Decode a CustomAction ``Type`` and optional ``ExtendedType`` value.
 
-    ``Type & 0x3f`` is interpreted as an exact action type. Bits ``0x100`` and
-    ``0x200`` are scheduling controls for immediate actions, but rollback and
-    commit selectors when ``InScript`` is present. ``PatchUninstall`` is read
-    from ``ExtendedType``.
+    ``Type & 0x3f`` is interpreted as an exact action type. Bits ``0x100`` and ``0x200`` are
+    scheduling controls for immediate actions, but rollback and commit selectors when ``InScript``
+    is present. ``PatchUninstall`` is read from ``ExtendedType``.
+
     """
 
     type_value = _word(value, "Type")

@@ -54,8 +54,9 @@ def extract_root(root: Directory, output: Path, is_root: bool = True) -> None:
 
     :param root: Directory tree whose component files should be extracted.
     :param output: Folder to create and write the extracted files into.
-    :param is_root: Whether *root* is the MSI root directory; root children get
-        special folder naming (system folder properties, GUID suffixes).
+    :param is_root: Whether *root* is the MSI root directory; root children get special folder
+        naming (system folder properties, GUID suffixes).
+
     """
 
     if not output.exists():

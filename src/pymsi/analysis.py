@@ -1,7 +1,8 @@
 """Static MSI behavior analysis built on the low-level CustomAction decoder.
 
-The analyzer reports capabilities, package facts, and items that may deserve
-review.  A review priority is triage guidance only; it is not a malware verdict.
+The analyzer reports capabilities, package facts, and items that may deserve review. A review
+priority is triage guidance only; it is not a malware verdict.
+
 """
 
 from __future__ import annotations
@@ -659,9 +660,9 @@ def decode_powershell_command(
 ) -> Optional[DecodedPowerShellCommand]:
     """Decode a PowerShell EncodedCommand argument when one is present.
 
-    The command must first be recognized as a PowerShell or pwsh invocation.
-    The returned plaintext is bounded even though the hash and decoded size
-    describe the complete decoded byte string.
+    The command must first be recognized as a PowerShell or pwsh invocation. The returned plaintext
+    is bounded even though the hash and decoded size describe the complete decoded byte string.
+
     """
 
     if preview_bytes < 0:

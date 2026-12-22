@@ -1,7 +1,7 @@
 """Differential tests that compare pymsi against the LessMsi tool.
 
 In differential testing, two independent implementations are fed the same input and their outputs
-compared; a disagreement points at a bug in one of them.  Here, pymsi and LessMsi
+compared; a disagreement points at a bug in one of them. Here, pymsi and LessMsi
 (https://github.com/activescott/lessmsi) -- independent MSI parsers -- are run over the same
 packages and compared on table decoding, file extraction, and summary information.
 
@@ -178,11 +178,10 @@ def _decode_lessmsi_output(raw: bytes) -> str:
     rather than the package data: under a code page 437 console, non-ASCII text degrades to ``?``
     (pure ASCII), but on GitHub's Windows runners the same binary writes UTF-8 -- the Traditional
     Chinese in ``vcpp_crt``'s ``CustomAction.Target`` arrives as multi-byte sequences whose
-    continuation bytes (``0x81``) are undefined in cp1252.  ``subprocess(text=True)`` decodes with
+    continuation bytes (``0x81``) are undefined in cp1252. ``subprocess(text=True)`` decodes with
     the locale encoding inside the reader thread and dies on such bytes, which surfaces as a
-    ``None`` stdout instead of the data.  Trying UTF-8 first keeps lossless output exact; the
-    locale fallback with replacement guarantees a single hostile byte can never take the suite
-    down.
+    ``None`` stdout instead of the data. Trying UTF-8 first keeps lossless output exact; the locale
+    fallback with replacement guarantees a single hostile byte can never take the suite down.
 
     :param raw: Raw stdout bytes emitted by the lessmsi process.
 
@@ -256,12 +255,11 @@ def _file_multiset(root: Path) -> Counter[tuple[str, str]]:
 def test_decode_lessmsi_output_survives_hostile_bytes() -> None:
     """The stdout decoder must never crash, whatever bytes lessmsi emits.
 
-    lessmsi's console encoding follows the environment -- the host ANSI code page on some
-    machines, UTF-8 on GitHub's Windows runners -- and cp1252 (the runner locale encoding)
-    cannot map bytes like ``0x81`` that appear in UTF-8-encoded non-ASCII text.  A non-robust
-    decode used to raise inside the subprocess reader thread and surface as
-    ``AttributeError: 'NoneType' object has no attribute 'strip'``.  This regression guard runs
-    with or without lessmsi installed.
+    lessmsi's console encoding follows the environment -- the host ANSI code page on some machines,
+    UTF-8 on GitHub's Windows runners -- and cp1252 (the runner locale encoding) cannot map bytes
+    like ``0x81`` that appear in UTF-8-encoded non-ASCII text. A non-robust decode used to raise
+    inside the subprocess reader thread and surface as ``AttributeError: 'NoneType' object has no
+    attribute 'strip'``. This regression guard runs with or without lessmsi installed.
 
     """
     # Pure ASCII: what lessmsi writes on machines that degrade non-ASCII text to '?'.

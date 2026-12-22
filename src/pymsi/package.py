@@ -179,10 +179,10 @@ class Package:
     def get_datastream_bytes(self, table_name: str, *primary_keys: str | int) -> bytes | None:
         """Return the payload bytes for an MSI Binary/OBJECT table cell.
 
-        Binary payloads are stored in separate OLE streams.  Their logical
-        names are formed as ``<Table>.<Key1>[.<Key2>...]`` from the table name
-        and the row's primary-key values.  Returns ``None`` when the matching
-        stream does not exist.
+        Binary payloads are stored in separate OLE streams. Their logical names are formed as
+        ``<Table>.<Key1>[.<Key2>...]`` from the table name and the row's primary-key values. Returns
+        ``None`` when the matching stream does not exist.
+
         """
         if not table_name:
             raise ValueError("table name must not be empty")
