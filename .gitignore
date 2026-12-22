@@ -52,7 +52,7 @@ coverage.xml
 .pytest_cache/
 cover/
 
-# Downloaded integration-test fixtures (see tests/msi_fixtures.json)
+# Downloaded differential-test fixtures (see tests/msi_fixtures.json)
 tests/.msi_cache/
 
 # Translations

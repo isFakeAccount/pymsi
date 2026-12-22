@@ -72,9 +72,9 @@ Notes:
 - Vendored code under `src/pymsi/thirdparty` is excluded from linting, formatting, and type checking.
 - Docstrings use reStructuredText (Sphinx) conventions: `:param:`, `:returns:`, and `:raises:` fields.
 
-### Integration Tests (optional)
+### Differential Tests (optional)
 
-`tests/test_lessmsi_integration.py` compares pymsi's output against the [LessMsi](https://github.com/activescott/lessmsi) tool: table listings, row counts and primary keys for every table, the `ProductVersion` property, and byte-for-byte extraction results.
+`tests/test_lessmsi_differential.py` runs pymsi and [LessMsi](https://github.com/activescott/lessmsi) — two independent MSI parsers — over the same packages and compares their output: table listings, row counts and primary keys for every table, the `ProductVersion` property, and byte-for-byte extraction results. A disagreement points at a bug in one of the two implementations.
 
 The test MSIs are described by `tests/msi_fixtures.json`, a curated subset of the Visual Studio installer manifest. By default they are downloaded (sha256-verified) into a local cache at `tests/.msi_cache`, with each external `.cab` placed next to its `.msi` so extraction works. The cache is reused across runs.
 
@@ -83,18 +83,18 @@ The tests require the `lessmsi` CLI on your `PATH` (on Windows: `winget install 
 Tunables:
 
 - `PYMSI_MSI_CACHE`: change the download cache directory (default: `tests/.msi_cache`).
-- `PYMSI_INTEGRATION_SAMPLES`: limit the run to the first N fixtures (default: all).
+- `PYMSI_DIFFERENTIAL_SAMPLES`: limit the run to the first N fixtures (default: all).
 - `PYMSI_TEST_MSI_DIR`: use your own directory of `.msi` files instead of downloading; external cabinets must sit next to their `.msi`.
 
 ```bash
 # Download the fixture set and compare (network required on first run)
-poetry run pytest tests/test_lessmsi_integration.py
+poetry run pytest tests/test_lessmsi_differential.py
 
 # Or point at a local corpus of MSIs
-$env:PYMSI_TEST_MSI_DIR = "C:\path\to\msis"; poetry run pytest tests/test_lessmsi_integration.py
+$env:PYMSI_TEST_MSI_DIR = "C:\path\to\msis"; poetry run pytest tests/test_lessmsi_differential.py
 ```
 
-CI runs these tests on `windows-latest` (see `.github/workflows/ci.yml`).
+A dedicated CI pipeline runs these tests on `windows-latest`, including a weekly scheduled run (see `.github/workflows/differential.yml`).
 
 ## Code of Conduct
 

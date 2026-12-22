@@ -56,7 +56,7 @@ Homepage        = "https://github.com/nightlark/pymsi"
 [tool.pytest.ini_options]
 addopts    = ["--import-mode=importlib"]
 markers    = [
-    "integration: comparison tests that shell out to external tools against local MSI fixtures",
+    "differential: tests that compare pymsi against an independent MSI implementation (LessMsi)",
 ]
 pythonpath = "src"
 

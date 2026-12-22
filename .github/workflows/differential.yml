@@ -1,0 +1,43 @@
+name: Differential testing
+
+# Differential testing: run pymsi and LessMsi -- two independent MSI parsers --
+# over the same fixture packages (tests/msi_fixtures.json) and compare their
+# output: table listings, row counts, primary keys, ProductVersion, and
+# extracted files.  Disagreements point at bugs in either implementation.  The
+# weekly scheduled run catches fixture URL rot on Microsoft's CDN early.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: "37 6 * * 1"  # Mondays 06:37 UTC
+
+jobs:
+  lessmsi:
+    name: LessMsi differential tests (windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.11"
+    - name: Install LessMsi
+      run: winget install --id activescott.lessmsi --exact --silent --accept-source-agreements --accept-package-agreements
+    - name: Add LessMsi to PATH
+      run: |
+        $exe = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter "lessmsi.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $exe) {
+          throw "lessmsi.exe not found after winget install"
+        }
+        Add-Content $env:GITHUB_PATH $exe.DirectoryName
+    - name: Install pymsi
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install -e ".[test]"
+    - name: Run differential tests
+      run: pytest tests/test_lessmsi_differential.py -v

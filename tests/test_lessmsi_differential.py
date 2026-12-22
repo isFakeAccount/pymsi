@@ -1,8 +1,9 @@
-"""Integration tests that compare pymsi against the LessMsi tool.
+"""Differential tests that compare pymsi against the LessMsi tool.
 
-LessMsi (https://github.com/activescott/lessmsi) is an independent MSI parser, so comparing its
-output against pymsi's is a practical check of table decoding, file extraction, and summary
-information on real-world packages.
+In differential testing, two independent implementations are fed the same input and their outputs
+compared; a disagreement points at a bug in one of them.  Here, pymsi and LessMsi
+(https://github.com/activescott/lessmsi) -- independent MSI parsers -- are run over the same
+packages and compared on table decoding, file extraction, and summary information.
 
 ##########
  Fixtures
@@ -26,7 +27,7 @@ the tooling.
  Tunables
 ##########
 
-- ``PYMSI_INTEGRATION_SAMPLES``: run only the first N fixtures (default: all).
+- ``PYMSI_DIFFERENTIAL_SAMPLES``: run only the first N fixtures (default: all).
 - ``PYMSI_MSI_CACHE``: directory used to cache downloads (default: ``tests/.msi_cache``).
 - ``PYMSI_TEST_MSI_DIR``: use a local directory of ``.msi`` files instead of downloading the fixture
   set. External cabinets must sit next to their MSI for extraction to work.
@@ -55,10 +56,10 @@ from pymsi.__main__ import extract_root
 FIXTURES_PATH = Path(__file__).parent / "msi_fixtures.json"
 CACHE_DIR = Path(os.environ.get("PYMSI_MSI_CACHE", str(Path(__file__).parent / ".msi_cache")))
 LOCAL_MSI_DIR = os.environ.get("PYMSI_TEST_MSI_DIR")
-SAMPLE_LIMIT = int(os.environ.get("PYMSI_INTEGRATION_SAMPLES", "0"))  # 0 = use all
+SAMPLE_LIMIT = int(os.environ.get("PYMSI_DIFFERENTIAL_SAMPLES", "0"))  # 0 = use all
 
 pytestmark = [
-    pytest.mark.integration,
+    pytest.mark.differential,
     pytest.mark.skipif(
         shutil.which("lessmsi") is None,
         reason="lessmsi CLI not found on PATH",

@@ -1,5 +1,5 @@
 {
-  "_comment": "Curated MSI fixtures for tests/test_lessmsi_integration.py. Each entry lists the MSI payload and any external cabinet payloads from the Visual Studio installer manifest (vs_installer_manifest.json, manifest_18 stable channel). CI downloads these by URL and verifies sha256.",
+  "_comment": "Curated MSI fixtures for tests/test_lessmsi_differential.py. Each entry lists the MSI payload and any external cabinet payloads from the Visual Studio installer manifest (vs_installer_manifest.json, manifest_18 stable channel). CI downloads these by URL and verifies sha256.",
   "source": "vs_installer_manifest.json (manifest_18, stable)",
   "msis": [
     {
