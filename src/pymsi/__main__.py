@@ -54,8 +54,8 @@ def extract_root(root: Directory, output: Path, is_root: bool = True) -> None:
 
     :param root: Directory tree whose component files should be extracted.
     :param output: Folder to create and write the extracted files into.
-    :param is_root: Whether *root* is the MSI root directory; root children get special folder
-        naming (system folder properties, GUID suffixes).
+    :param is_root: Whether *root* is the MSI root directory; root children get special folder naming (system folder
+        properties, GUID suffixes).
 
     """
 
@@ -182,9 +182,7 @@ def run_extract(args: argparse.Namespace, package: Package) -> None:
     msi_root_dir = msi.root
     if len(msi.roots) > 1:
         if not args.root_id:
-            print(
-                f"Warning: MSI file has multiple root directories: {[r.id for r in msi.roots]}. Defaulting to {msi_root_dir.id}"
-            )
+            print(f"Warning: MSI file has multiple root directories: {[r.id for r in msi.roots]}. Defaulting to {msi_root_dir.id}")
         else:
             found_matching_root = False
             for root in msi.roots:
@@ -193,9 +191,7 @@ def run_extract(args: argparse.Namespace, package: Package) -> None:
                     msi_root_dir = root
                     break
             if not found_matching_root:
-                print(
-                    f"Error: Root directory with ID '{args.root_id}' not found. Available root directories: {[r.id for r in msi.roots]}"
-                )
+                print(f"Error: Root directory with ID '{args.root_id}' not found. Available root directories: {[r.id for r in msi.roots]}")
                 sys.exit(1)
 
     futures: dict[Future, CabFolder] = {}
@@ -249,27 +245,19 @@ def main() -> None:
     msi_parser.add_argument("msi_file", type=Path, help="Path to the MSI file")
 
     # tables
-    tables_parser = subparsers.add_parser(
-        "tables", parents=[msi_parser], help="List all tables in the MSI file"
-    )
+    tables_parser = subparsers.add_parser("tables", parents=[msi_parser], help="List all tables in the MSI file")
     tables_parser.set_defaults(func=run_tables)
 
     # dump
-    dump_parser = subparsers.add_parser(
-        "dump", parents=[msi_parser], help="Dump the contents of the MSI file"
-    )
+    dump_parser = subparsers.add_parser("dump", parents=[msi_parser], help="Dump the contents of the MSI file")
     dump_parser.set_defaults(func=run_dump)
 
     # test
-    test_parser = subparsers.add_parser(
-        "test", parents=[msi_parser], help="Check if the file is a valid MSI file"
-    )
+    test_parser = subparsers.add_parser("test", parents=[msi_parser], help="Check if the file is a valid MSI file")
     test_parser.set_defaults(func=run_test)
 
     # suminfo
-    suminfo_parser = subparsers.add_parser(
-        "suminfo", parents=[msi_parser], help="Print summary information"
-    )
+    suminfo_parser = subparsers.add_parser("suminfo", parents=[msi_parser], help="Print summary information")
     suminfo_parser.set_defaults(func=run_suminfo)
 
     # customactions
@@ -279,9 +267,7 @@ def main() -> None:
         parents=[msi_parser],
         help="Decode custom actions and static invocation sites",
     )
-    customactions_parser.add_argument(
-        "--json", action="store_true", help="Write machine-readable JSON"
-    )
+    customactions_parser.add_argument("--json", action="store_true", help="Write machine-readable JSON")
     customactions_parser.set_defaults(func=run_customactions)
 
     # analyze
@@ -295,10 +281,7 @@ def main() -> None:
         "--script-preview-bytes",
         type=int,
         default=pymsi.DEFAULT_PREVIEW_BYTES,
-        help=(
-            "Maximum bytes retained for script and decoded PowerShell previews "
-            f"(default: {pymsi.DEFAULT_PREVIEW_BYTES})"
-        ),
+        help=(f"Maximum bytes retained for script and decoded PowerShell previews (default: {pymsi.DEFAULT_PREVIEW_BYTES})"),
     )
     analyze_parser.set_defaults(func=run_analyze)
 

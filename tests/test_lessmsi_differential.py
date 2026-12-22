@@ -1,27 +1,25 @@
 """Differential tests that compare pymsi against the LessMsi tool.
 
-In differential testing, two independent implementations are fed the same input and their outputs
-compared; a disagreement points at a bug in one of them. Here, pymsi and LessMsi
-(https://github.com/activescott/lessmsi) -- independent MSI parsers -- are run over the same
-packages and compared on table decoding, file extraction, and summary information.
+In differential testing, two independent implementations are fed the same input and their outputs compared; a
+disagreement points at a bug in one of them. Here, pymsi and LessMsi (https://github.com/activescott/lessmsi) --
+independent MSI parsers -- are run over the same packages and compared on table decoding, file extraction, and summary
+information.
 
 ##########
  Fixtures
 ##########
 
-The MSIs under test are described by ``tests/msi_fixtures.json``, a curated subset of the Visual
-Studio installer manifest. Each entry links the ``.msi`` payload plus any external cabinet
-(``.cab``) payloads by URL and sha256. The ``sample_msis`` fixture downloads them into a local cache
-(verifying sha256) and places each cabinet next to its MSI so extraction works; the cache is reused
-across runs.
+The MSIs under test are described by ``tests/msi_fixtures.json``, a curated subset of the Visual Studio installer
+manifest. Each entry links the ``.msi`` payload plus any external cabinet (``.cab``) payloads by URL and sha256. The
+``sample_msis`` fixture downloads them into a local cache (verifying sha256) and places each cabinet next to its MSI so
+extraction works; the cache is reused across runs.
 
 ##########
  Skipping
 ##########
 
-The whole module skips automatically when the ``lessmsi`` CLI is not on ``PATH`` or when the
-fixtures cannot be downloaded (no network), so the rest of the suite stays green on machines without
-the tooling.
+The whole module skips automatically when the ``lessmsi`` CLI is not on ``PATH`` or when the fixtures cannot be
+downloaded (no network), so the rest of the suite stays green on machines without the tooling.
 
 ##########
  Tunables
@@ -29,8 +27,8 @@ the tooling.
 
 - ``PYMSI_DIFFERENTIAL_SAMPLES``: run only the first N fixtures (default: all).
 - ``PYMSI_MSI_CACHE``: directory used to cache downloads (default: ``tests/.msi_cache``).
-- ``PYMSI_TEST_MSI_DIR``: use a local directory of ``.msi`` files instead of downloading the fixture
-  set. External cabinets must sit next to their MSI for extraction to work.
+- ``PYMSI_TEST_MSI_DIR``: use a local directory of ``.msi`` files instead of downloading the fixture set. External
+  cabinets must sit next to their MSI for extraction to work.
 
 """
 
@@ -75,8 +73,7 @@ class LessMsiStreamColumnError(LessMsiError):
     """Raised when lessmsi cannot dump a table with binary stream columns.
 
     lessmsi renders table columns as CSV text and fails on tables that hold binary data (for example
-    ``MsiDigitalSignature`` or ``Binary``); pymsi can still read those tables, so the comparison is
-    skipped for them.
+    ``MsiDigitalSignature`` or ``Binary``); pymsi can still read those tables, so the comparison is skipped for them.
 
     """
 
@@ -93,9 +90,9 @@ def _sha256(path: Path) -> str:
 def _fetch(url: str, dest: Path, sha256: str) -> Path:
     """Download *url* to *dest*, verifying its sha256; reuse a valid cache.
 
-    The sha256 is the authoritative integrity check because the download URLs are content-addressed.
-    Any size recorded in the fixture manifest is informational only -- the source manifest has been
-    observed to carry stale sizes for some payloads.
+    The sha256 is the authoritative integrity check because the download URLs are content-addressed. Any size recorded
+    in the fixture manifest is informational only -- the source manifest has been observed to carry stale sizes for some
+    payloads.
 
     :param url: Source URL.
     :param dest: Destination file path.
@@ -127,9 +124,7 @@ def _fetch(url: str, dest: Path, sha256: str) -> Path:
     if actual != sha256:
         actual_size = tmp.stat().st_size
         tmp.unlink(missing_ok=True)
-        raise RuntimeError(
-            f"sha256 mismatch for {url}: got {actual} ({actual_size} bytes), want {sha256}"
-        )
+        raise RuntimeError(f"sha256 mismatch for {url}: got {actual} ({actual_size} bytes), want {sha256}")
     tmp.replace(dest)
     return dest
 
@@ -138,10 +133,9 @@ def _fetch(url: str, dest: Path, sha256: str) -> Path:
 def sample_msis() -> list[Path]:
     """Return the MSI paths under test.
 
-    By default the fixture MSIs described by ``tests/msi_fixtures.json`` are downloaded (or reused
-    from the local cache), with each cabinet placed next to its MSI so that external-media
-    extraction works. When ``PYMSI_TEST_MSI_DIR`` is set, the ``.msi`` files in that directory are
-    used instead.
+    By default the fixture MSIs described by ``tests/msi_fixtures.json`` are downloaded (or reused from the local
+    cache), with each cabinet placed next to its MSI so that external-media extraction works. When
+    ``PYMSI_TEST_MSI_DIR`` is set, the ``.msi`` files in that directory are used instead.
 
     """
     if LOCAL_MSI_DIR:
@@ -174,14 +168,13 @@ def sample_msis() -> list[Path]:
 def _decode_lessmsi_output(raw: bytes) -> str:
     """Decode lessmsi's stdout, which is not necessarily valid in the host's locale encoding.
 
-    lessmsi writes its CSV through the .NET console, so the byte encoding follows the environment
-    rather than the package data: under a code page 437 console, non-ASCII text degrades to ``?``
-    (pure ASCII), but on GitHub's Windows runners the same binary writes UTF-8 -- the Traditional
-    Chinese in ``vcpp_crt``'s ``CustomAction.Target`` arrives as multi-byte sequences whose
-    continuation bytes (``0x81``) are undefined in cp1252. ``subprocess(text=True)`` decodes with
-    the locale encoding inside the reader thread and dies on such bytes, which surfaces as a
-    ``None`` stdout instead of the data. Trying UTF-8 first keeps lossless output exact; the locale
-    fallback with replacement guarantees a single hostile byte can never take the suite down.
+    lessmsi writes its CSV through the .NET console, so the byte encoding follows the environment rather than the
+    package data: under a code page 437 console, non-ASCII text degrades to ``?`` (pure ASCII), but on GitHub's Windows
+    runners the same binary writes UTF-8 -- the Traditional Chinese in ``vcpp_crt``'s ``CustomAction.Target`` arrives as
+    multi-byte sequences whose continuation bytes (``0x81``) are undefined in cp1252. ``subprocess(text=True)`` decodes
+    with the locale encoding inside the reader thread and dies on such bytes, which surfaces as a ``None`` stdout
+    instead of the data. Trying UTF-8 first keeps lossless output exact; the locale fallback with replacement guarantees
+    a single hostile byte can never take the suite down.
 
     :param raw: Raw stdout bytes emitted by the lessmsi process.
 
@@ -201,8 +194,8 @@ def run_lessmsi(*args: str) -> str:
 
     :returns: The captured standard output.
 
-    :raises LessMsiError: If lessmsi reports an error. Note that lessmsi writes errors to standard
-        output rather than standard error.
+    :raises LessMsiError: If lessmsi reports an error. Note that lessmsi writes errors to standard output rather than
+        standard error.
 
     """
     # Capture bytes instead of using ``text=True``: the latter decodes inside the subprocess
@@ -224,8 +217,7 @@ def lessmsi_table_rows(msi: Path, table_name: str) -> list[dict[str, str]] | Non
 
     :returns: One dict per CSV row, or ``None`` when the table is absent from the package.
 
-    :raises LessMsiStreamColumnError: If the table holds binary stream columns that lessmsi cannot
-        render as CSV.
+    :raises LessMsiStreamColumnError: If the table holds binary stream columns that lessmsi cannot render as CSV.
     :raises LessMsiError: If lessmsi fails for any other reason.
 
     """
@@ -236,9 +228,7 @@ def lessmsi_table_rows(msi: Path, table_name: str) -> list[dict[str, str]] | Non
         if "Failed to create view" in message:
             return None
         if "failed to read stream" in message:
-            raise LessMsiStreamColumnError(
-                f"lessmsi cannot dump {table_name} from {msi.name}: {message}"
-            ) from exc
+            raise LessMsiStreamColumnError(f"lessmsi cannot dump {table_name} from {msi.name}: {message}") from exc
         raise
     return list(csv.DictReader(io.StringIO(output)))
 
@@ -255,11 +245,11 @@ def _file_multiset(root: Path) -> Counter[tuple[str, str]]:
 def test_decode_lessmsi_output_survives_hostile_bytes() -> None:
     """The stdout decoder must never crash, whatever bytes lessmsi emits.
 
-    lessmsi's console encoding follows the environment -- the host ANSI code page on some machines,
-    UTF-8 on GitHub's Windows runners -- and cp1252 (the runner locale encoding) cannot map bytes
-    like ``0x81`` that appear in UTF-8-encoded non-ASCII text. A non-robust decode used to raise
-    inside the subprocess reader thread and surface as ``AttributeError: 'NoneType' object has no
-    attribute 'strip'``. This regression guard runs with or without lessmsi installed.
+    lessmsi's console encoding follows the environment -- the host ANSI code page on some machines, UTF-8 on GitHub's
+    Windows runners -- and cp1252 (the runner locale encoding) cannot map bytes like ``0x81`` that appear in
+    UTF-8-encoded non-ASCII text. A non-robust decode used to raise inside the subprocess reader thread and surface as
+    ``AttributeError: 'NoneType' object has no attribute 'strip'``. This regression guard runs with or without lessmsi
+    installed.
 
     """
     # Pure ASCII: what lessmsi writes on machines that degrade non-ASCII text to '?'.
@@ -290,9 +280,7 @@ def test_table_listing_parity(sample_msis: list[Path]) -> None:
             py_names = set(package.tables) - {"_Tables", "_Columns"}
 
         assert py_names == less_names, (
-            f"{msi_path.name}: table listing differs: "
-            f"only-pymsi={sorted(py_names - less_names)} "
-            f"only-lessmsi={sorted(less_names - py_names)}"
+            f"{msi_path.name}: table listing differs: only-pymsi={sorted(py_names - less_names)} only-lessmsi={sorted(less_names - py_names)}"
         )
 
 
@@ -317,16 +305,10 @@ def test_table_rows_and_keys_parity(sample_msis: list[Path]) -> None:
                 if less_rows is None:
                     # lessmsi cannot create a view for the table, i.e. it is
                     # absent from the package; pymsi must agree.
-                    assert len(table) == 0, (
-                        f"{msi_path.name}: lessmsi sees no {table_name} table, "
-                        f"pymsi has {len(table)} rows"
-                    )
+                    assert len(table) == 0, f"{msi_path.name}: lessmsi sees no {table_name} table, pymsi has {len(table)} rows"
                     continue
 
-                assert len(table) == len(less_rows), (
-                    f"{msi_path.name}: {table_name} row count differs: "
-                    f"pymsi={len(table)} lessmsi={len(less_rows)}"
-                )
+                assert len(table) == len(less_rows), f"{msi_path.name}: {table_name} row count differs: pymsi={len(table)} lessmsi={len(less_rows)}"
 
                 primary_key_indices = table.primary_key_indices()
                 if not primary_key_indices:
@@ -356,17 +338,15 @@ def test_product_version_parity(sample_msis: list[Path]) -> None:
                     if row.get("Property") == "ProductVersion":
                         py_version = str(row.get("Value"))
 
-        assert py_version == less_version, (
-            f"{msi_path.name}: ProductVersion differs: pymsi={py_version!r} lessmsi={less_version!r}"
-        )
+        assert py_version == less_version, f"{msi_path.name}: ProductVersion differs: pymsi={py_version!r} lessmsi={less_version!r}"
 
 
 @requires_lessmsi
 def test_extraction_parity(sample_msis: list[Path], tmp_path: Path) -> None:
     """Files extracted by pymsi should match lessmsi's extraction byte for byte.
 
-    The two tools lay files out differently (lessmsi uses LCID subfolders), so the comparison is
-    over the multiset of file names and content hashes rather than directory structure.
+    The two tools lay files out differently (lessmsi uses LCID subfolders), so the comparison is over the multiset of
+    file names and content hashes rather than directory structure.
 
     """
     for msi_path in sample_msis:
@@ -384,7 +364,5 @@ def test_extraction_parity(sample_msis: list[Path], tmp_path: Path) -> None:
         less_files = _file_multiset(less_out)
         py_files = _file_multiset(py_out)
         assert py_files == less_files, (
-            f"{msi_path.name}: extraction differs: "
-            f"only-lessmsi={sorted(less_files - py_files)[:5]} "
-            f"only-pymsi={sorted(py_files - less_files)[:5]}"
+            f"{msi_path.name}: extraction differs: only-lessmsi={sorted(less_files - py_files)[:5]} only-pymsi={sorted(py_files - less_files)[:5]}"
         )

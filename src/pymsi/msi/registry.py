@@ -41,6 +41,4 @@ class Registry:
             print(" " * (indent + 2) + f"Name: {self.name}")
         if self.value is not None:
             print(" " * (indent + 2) + f"Value: {self.value}")
-        print(
-            " " * (indent + 2) + f"Component: {self.component.id} ({self.component.directory.name})"
-        )
+        print(" " * (indent + 2) + f"Component: {self.component.id} ({self.component.directory.name})")

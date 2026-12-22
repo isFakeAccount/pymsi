@@ -23,8 +23,7 @@ class Directory:
         # If we decide to install all files
         if ":" in self.name:
             _logger.debug(
-                "Directory %r has a target/source name: %s. "
-                "The directory structure may not be accurate.",
+                "Directory %r has a target/source name: %s. The directory structure may not be accurate.",
                 self.id,
                 self.name,
             )
@@ -61,9 +60,7 @@ class Directory:
                     self._parent,
                     self.id,
                 )
-                directory_map[self._parent] = Directory(
-                    {"Directory": self._parent, "Directory_Parent": "TARGETDIR", "DefaultDir": "."}
-                )
+                directory_map[self._parent] = Directory({"Directory": self._parent, "Directory_Parent": "TARGETDIR", "DefaultDir": "."})
 
             self.parent = directory_map[self._parent]
             self.parent._add_child(self)

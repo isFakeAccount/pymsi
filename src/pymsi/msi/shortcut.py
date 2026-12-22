@@ -56,8 +56,6 @@ class Shortcut:
             print(" " * (indent + 2) + "Icon: None")
         print(" " * (indent + 2) + f"Show Command: {self.show_command}")
         print(" " * (indent + 2) + f"Working Directory: {self.working_directory}")
-        print(
-            " " * (indent + 2) + f"Component: {self.component.id} ({self.component.directory.name})"
-        )
+        print(" " * (indent + 2) + f"Component: {self.component.id} ({self.component.directory.name})")
         if self.directory:
             print(" " * (indent + 2) + f"Directory: {self.directory.name} ({self.directory.id})")

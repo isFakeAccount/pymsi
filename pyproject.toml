@@ -67,7 +67,7 @@ include = ["src/pymsi"]
 [tool.ruff]
 extend-exclude = ["src/pymsi/thirdparty"]
 indent-width   = 4
-line-length    = 100
+line-length    = 160
 
 [tool.ruff.lint]
 # ruff defaults: E4, E7, E9, F
@@ -79,7 +79,7 @@ unfixable = ["B"]
 [tool.docstrfmt]
 extend-exclude = ["src/pymsi/thirdparty/*"]
 indent-width   = 4
-line-length    = 100
+line-length    = 120
 
 [tool.mypy]
 disallow_untyped_defs = true

@@ -231,9 +231,7 @@ def test_shortcut_pretty_print_summarizes_loaded_icon_bytes(capsys):
     shortcut.icon_index = 0
     shortcut.show_command = 1
     shortcut.working_directory = "INSTALLDIR"
-    shortcut.component = SimpleNamespace(
-        id="Component", directory=SimpleNamespace(name="INSTALLDIR")
-    )
+    shortcut.component = SimpleNamespace(id="Component", directory=SimpleNamespace(name="INSTALLDIR"))
     shortcut.directory = SimpleNamespace(name="INSTALLDIR", id="INSTALLDIR")
 
     shortcut.pretty_print()

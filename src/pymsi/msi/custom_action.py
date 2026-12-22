@@ -1,9 +1,8 @@
 """Low-level decoding and collection of Windows Installer custom actions.
 
-This module stays deliberately independent of the higher-level behavior analyzer. It decodes exact
-``CustomAction.Type`` values, preserves the raw row fields, and records the package locations that
-can invoke each action. Security tools can use these helpers without opting into findings that
-utilize heuristics.
+This module stays deliberately independent of the higher-level behavior analyzer. It decodes exact ``CustomAction.Type``
+values, preserves the raw row fields, and records the package locations that can invoke each action. Security tools can
+use these helpers without opting into findings that utilize heuristics.
 
 """
 
@@ -422,9 +421,7 @@ class CustomActionCollection:
                 "custom_action_count": len(self.actions),
                 "invoked_action_count": sum(item.scheduled for item in self.actions),
                 "unreferenced_action_count": sum(not item.scheduled for item in self.actions),
-                "invalid_invocation_count": sum(
-                    len(item.invalid_invocations) for item in self.actions
-                ),
+                "invalid_invocation_count": sum(len(item.invalid_invocations) for item in self.actions),
             },
         }
 
@@ -448,9 +445,9 @@ def _word(value: Any, field_name: str) -> int:
 def decode_custom_action_type(value: Any, extended_type: Any = 0) -> CustomActionTypeInfo:
     """Decode a CustomAction ``Type`` and optional ``ExtendedType`` value.
 
-    ``Type & 0x3f`` is interpreted as an exact action type. Bits ``0x100`` and ``0x200`` are
-    scheduling controls for immediate actions, but rollback and commit selectors when ``InScript``
-    is present. ``PatchUninstall`` is read from ``ExtendedType``.
+    ``Type & 0x3f`` is interpreted as an exact action type. Bits ``0x100`` and ``0x200`` are scheduling controls for
+    immediate actions, but rollback and commit selectors when ``InScript`` is present. ``PatchUninstall`` is read from
+    ``ExtendedType``.
 
     """
 
@@ -471,9 +468,7 @@ def decode_custom_action_type(value: Any, extended_type: Any = 0) -> CustomActio
             0x300: "invalid in-script scheduling",
         }[scheduling]
         if scheduling == 0x300:
-            warnings.append(
-                "Rollback and commit bits are both set; this in-script combination is undefined."
-            )
+            warnings.append("Rollback and commit bits are both set; this in-script combination is undefined.")
     else:
         execution = {
             0x000: "immediate",
@@ -575,9 +570,7 @@ def _table_rows(table: Any) -> List[Mapping[str, Any]]:
     return list(table)
 
 
-def _rows(
-    package: Any, table_name: str, warnings: List[str]
-) -> Tuple[bool, List[Mapping[str, Any]]]:
+def _rows(package: Any, table_name: str, warnings: List[str]) -> Tuple[bool, List[Mapping[str, Any]]]:
     try:
         table = package.get(table_name)
     except Exception as exc:
@@ -620,10 +613,7 @@ def _advertisement_invocation(
         note = "Advertisement sequence permits only custom action types 19, 35, and 51."
     else:
         allowed = False
-        note = (
-            "Custom actions other than types 19, 35, and 51 are not permitted "
-            "in AdvtExecuteSequence."
-        )
+        note = "Custom actions other than types 19, 35, and 51 are not permitted in AdvtExecuteSequence."
     return ActionInvocation(
         table=table_name,
         condition=_text(row.get("Condition")),
@@ -692,9 +682,7 @@ def collect_custom_actions(package: Any) -> CustomActionCollection:
             record = by_name.get(advertised_action or "")
             if record is None:
                 continue
-            invocations[record.action].append(
-                _advertisement_invocation(table_name, record.type_info, row)
-            )
+            invocations[record.action].append(_advertisement_invocation(table_name, record.type_info, row))
 
     _present, control_rows = _rows(package, "ControlEvent", warnings)
     for row in control_rows:
@@ -757,10 +745,7 @@ def format_custom_actions(collection: CustomActionCollection) -> str:
     for item in collection.actions:
         type_info = item.type_info
         lines.append(f'CustomAction "{item.action}"')
-        lines.append(
-            f"  Type {type_info.value} ({type_info.value:#06x}) · "
-            f"type number {type_info.type_number} · {type_info.summary}"
-        )
+        lines.append(f"  Type {type_info.value} ({type_info.value:#06x}) · type number {type_info.type_number} · {type_info.summary}")
         lines.append(f"  Return: {type_info.return_processing}")
         if type_info.flags:
             lines.append(f"  Flags: {', '.join(type_info.flags)}")

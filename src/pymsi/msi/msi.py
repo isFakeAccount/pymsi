@@ -42,11 +42,7 @@ class Msi:
         self._populate_map(self.remove_files, self.components, self.directories)
         self._populate_map(self.shortcuts, self.directories, self.components, self.icons)
 
-        self.roots = [
-            directory
-            for directory in self.directories.values()
-            if directory._parent is None or directory.id == directory._parent
-        ]
+        self.roots = [directory for directory in self.directories.values() if directory._parent is None or directory.id == directory._parent]
         self.root = self._load_root()
 
     def _load_map(self, type_val: Callable[[dict[str, Any]], T], name: str) -> dict[str | int, T]:
@@ -107,15 +103,11 @@ class Msi:
             else:
                 # External cabinet file
                 if self.package.path is None:
-                    raise ValueError(
-                        "External media files require the package to be opened from a file path"
-                    )
+                    raise ValueError("External media files require the package to be opened from a file path")
                 path = (self.package.path.parent / cabinet).resolve(True)
                 # Check for path traversal attempts
                 if self.package.path.parent not in path.parents:
-                    raise ValueError(
-                        f"Media file path '{cabinet}' attempts to access parent directories"
-                    )
+                    raise ValueError(f"Media file path '{cabinet}' attempts to access parent directories")
 
                 if not path.is_file():
                     raise ValueError(f"External media file '{cabinet}' not found")
@@ -124,23 +116,17 @@ class Msi:
 
     def _load_root(self) -> Directory:
         if not self.roots:
-            raise ValueError(
-                "There should be exactly one root directory in the file tree. Found 0."
-            )
+            raise ValueError("There should be exactly one root directory in the file tree. Found 0.")
 
         if len(self.roots) > 1:
             # Pick TARGETDIR if it exists as the root
             for root in self.roots:
                 if root.id == "TARGETDIR":
-                    self.warnings.append(
-                        f"Found {len(self.roots)} root directories. Defaulting to TARGETDIR."
-                    )
+                    self.warnings.append(f"Found {len(self.roots)} root directories. Defaulting to TARGETDIR.")
                     return root
 
             # Otherwise, just pick the first one
-            self.warnings.append(
-                f"Found {len(self.roots)} root directories. Defaulting to the first one: {self.roots[0].id}"
-            )
+            self.warnings.append(f"Found {len(self.roots)} root directories. Defaulting to the first one: {self.roots[0].id}")
 
         return self.roots[0]
 

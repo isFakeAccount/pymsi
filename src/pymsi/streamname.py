@@ -97,9 +97,7 @@ def decode_utf8(name: bytes) -> tuple[str, bool]:
     for idx, c in name_enum:
         if idx + 2 >= len(name):
             break
-        if (name[idx] == 0xE3 and name[idx + 1] >= 0xA0) or (
-            name[idx] == 0xE4 and name[idx + 1] < 0xA0
-        ):
+        if (name[idx] == 0xE3 and name[idx + 1] >= 0xA0) or (name[idx] == 0xE4 and name[idx + 1] < 0xA0):
             out += mime2utf(name[idx + 2] & 0x7F)
             out += mime2utf(name[idx + 1] ^ 0xA0)
             next(name_enum)

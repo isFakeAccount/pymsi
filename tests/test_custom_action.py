@@ -107,17 +107,12 @@ def test_collection_distinguishes_missing_and_empty_custom_action_tables():
 
 
 def test_collection_preserves_malformed_rows_and_serializes_cleanly():
-    collection = collect_custom_actions(
-        FakePackage({"CustomAction": [{"Action": "Broken", "Type": "not-an-int"}]})
-    )
+    collection = collect_custom_actions(FakePackage({"CustomAction": [{"Action": "Broken", "Type": "not-an-int"}]}))
 
     assert len(collection.actions) == 1
     assert collection.actions[0].type_info.kind == "unknown"
     assert any("Could not decode" in warning for warning in collection.warnings)
-    assert any(
-        "Could not decode Type/ExtendedType" in warning
-        for warning in collection.actions[0].type_info.warnings
-    )
+    assert any("Could not decode Type/ExtendedType" in warning for warning in collection.actions[0].type_info.warnings)
     json.dumps(collection.to_dict())
 
 

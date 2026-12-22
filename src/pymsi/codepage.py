@@ -47,8 +47,8 @@ class CodePage:
     def decode(self, data: bytes) -> str:
         """Decode raw string-pool bytes with this code page.
 
-        Code page 0 (the system default) has no fixed encoding, so decoding tries UTF-8, then
-        Windows-1252, then Latin-1.
+        Code page 0 (the system default) has no fixed encoding, so decoding tries UTF-8, then Windows-1252, then
+        Latin-1.
 
         :param data: Raw bytes from the MSI string pool.
 

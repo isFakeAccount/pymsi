@@ -131,9 +131,7 @@ def download_external_files(app):
                     print(f"[pymsi]   ERROR: Failed to download {url}: {e}")
 
             if success:
-                available_examples.append(
-                    {"name": name, "filename": filename, "url": f"_static/{filename}"}
-                )
+                available_examples.append({"name": name, "filename": filename, "url": f"_static/{filename}"})
 
     # Generate the index file for the frontend
     index_path = os.path.join(static_dir, "examples.json")

@@ -50,12 +50,8 @@ class Package:
         with self.ole.openstream(SUMMARY_INFO_STREAM_NAME) as stream:
             self.summary = Summary(stream)
 
-        with self.ole.openstream(
-            streamname.encode_unicode(STRING_POOL_TABLE_NAME, True)
-        ) as pool_stream:
-            with self.ole.openstream(
-                streamname.encode_unicode(STRING_DATA_TABLE_NAME, True)
-            ) as data_stream:
+        with self.ole.openstream(streamname.encode_unicode(STRING_POOL_TABLE_NAME, True)) as pool_stream:
+            with self.ole.openstream(streamname.encode_unicode(STRING_DATA_TABLE_NAME, True)) as data_stream:
                 self.string_pool = StringPool(pool_stream, data_stream)
 
         with self.ole.openstream(TABLE_TABLES.stream_name()) as stream:
@@ -84,10 +80,7 @@ class Package:
                     columns[table_name] = []
                 columns[table_name].append((column_number, Column(column_name, column_typebits)))
 
-        return {
-            name: [col[1] for col in sorted(cols, key=lambda x: x[0])]
-            for name, cols in columns.items()
-        }
+        return {name: [col[1] for col in sorted(cols, key=lambda x: x[0])] for name, cols in columns.items()}
 
     def _read_validations(self) -> None:
         ole = self._require_ole()
@@ -135,9 +128,7 @@ class Package:
 
                 if table_name not in self.tables:
                     if table_name not in nonexistent_tables:
-                        _logger.debug(
-                            "Table %s not found in package, skipping validation", table_name
-                        )
+                        _logger.debug("Table %s not found in package, skipping validation", table_name)
                         nonexistent_tables.add(table_name)
                     continue
 
@@ -183,8 +174,8 @@ class Package:
         """Return the payload bytes for an MSI Binary/OBJECT table cell.
 
         Binary payloads are stored in separate OLE streams. Their logical names are formed as
-        ``<Table>.<Key1>[.<Key2>...]`` from the table name and the row's primary-key values. Returns
-        ``None`` when the matching stream does not exist.
+        ``<Table>.<Key1>[.<Key2>...]`` from the table name and the row's primary-key values. Returns ``None`` when the
+        matching stream does not exist.
 
         """
         if not table_name:

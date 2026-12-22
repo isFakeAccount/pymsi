@@ -51,9 +51,7 @@ class Table:
         column_names = [col.name for col in self.columns]
         return [dict(zip(column_names, row, strict=True)) for row in row_values]
 
-    def read_rows(
-        self, reader: BinaryReader | None, string_pool: StringPool
-    ) -> list[dict[str, Any]]:
+    def read_rows(self, reader: BinaryReader | None, string_pool: StringPool) -> list[dict[str, Any]]:
         if self.rows is None:
             if reader is None:
                 self.rows = []

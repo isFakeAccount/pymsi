@@ -64,9 +64,7 @@ class PropertySet:
             reader.seek(section_offset + offset)
             value = PropertyValue(reader, self.codepage)
             if value.min_version > file_version:
-                raise ValueError(
-                    f"Property {name} ({value.type}) version {value.min_version} is not supported by file version {file_version}"
-                )
+                raise ValueError(f"Property {name} ({value.type}) version {value.min_version} is not supported by file version {file_version}")
             self.properties[name] = value
 
     def get(self, name: int) -> PropValue:

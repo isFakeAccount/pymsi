@@ -17,9 +17,7 @@ class RemoveFile:
         self._dirproperty: str = row["DirProperty"]
         self.install_mode: int = row["InstallMode"]
 
-    def _populate(
-        self, component_map: dict[str, Component], directory_map: dict[str, Directory]
-    ) -> None:
+    def _populate(self, component_map: dict[str, Component], directory_map: dict[str, Directory]) -> None:
         self.component = component_map[self._component]
         self.component._add_remove_file(self)
 
@@ -29,9 +27,7 @@ class RemoveFile:
 
     def pretty_print(self, indent: int = 0) -> None:
         print(" " * indent + f"RemoveFile: {self.name} ({self.id})")
-        print(
-            " " * (indent + 2) + f"Component: {self.component.id} ({self.component.directory.name})"
-        )
+        print(" " * (indent + 2) + f"Component: {self.component.id} ({self.component.directory.name})")
         if self.directory:
             print(" " * (indent + 2) + f"Directory: {self.directory.name} ({self.directory.id})")
         print(" " * (indent + 2) + f"Install Mode: {self.install_mode}")
