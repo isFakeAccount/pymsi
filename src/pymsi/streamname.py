@@ -1,10 +1,10 @@
-from typing import Tuple
+from __future__ import annotations
 
-from .constants import TABLE_PREFIX, TABLE_PREFIX_UTF8
+from pymsi.constants import TABLE_PREFIX, TABLE_PREFIX_UTF8
 
 
 # variant of base64 encoding
-def utf2mime(x):
+def utf2mime(x: int) -> int | None:
     if x in range(ord("0"), ord("9") + 1):
         return x - ord("0")
     if x in range(ord("A"), ord("Z") + 1):
@@ -19,7 +19,7 @@ def utf2mime(x):
 
 
 # variant of base64 decoding
-def mime2utf(x):
+def mime2utf(x: int) -> str:
     if x < 10:
         return chr(x + ord("0"))
     if x < (10 + 26):
@@ -31,7 +31,7 @@ def mime2utf(x):
     return "_"
 
 
-def is_valid(name, isTable=False):
+def is_valid(name: str, isTable: bool = False) -> bool:
     if not name or (not isTable and name.startswith(TABLE_PREFIX)):
         return False
     else:
@@ -39,7 +39,7 @@ def is_valid(name, isTable=False):
         return len(encode_unicode(name, isTable)) <= 31
 
 
-def decode_unicode(name: str) -> Tuple[str, bool]:
+def decode_unicode(name: str) -> tuple[str, bool]:
     if len(name) < 1:
         return str(), False
     out = str()
@@ -85,7 +85,7 @@ def encode_unicode(name: str, isTable: bool = False) -> str:
 
 
 # this operates on utf-8 encoded bytes
-def decode_utf8(name):
+def decode_utf8(name: bytes) -> tuple[str, bool]:
     out = str()
     isTable = False
     name_enum = enumerate(name)
@@ -97,9 +97,7 @@ def decode_utf8(name):
     for idx, c in name_enum:
         if idx + 2 >= len(name):
             break
-        if (name[idx] == 0xE3 and name[idx + 1] >= 0xA0) or (
-            name[idx] == 0xE4 and name[idx + 1] < 0xA0
-        ):
+        if (name[idx] == 0xE3 and name[idx + 1] >= 0xA0) or (name[idx] == 0xE4 and name[idx + 1] < 0xA0):
             out += mime2utf(name[idx + 2] & 0x7F)
             out += mime2utf(name[idx + 1] ^ 0xA0)
             next(name_enum)
@@ -125,29 +123,30 @@ def decode_utf8(name):
 
 # NOTE: very likely that this function isn't quite working yet
 # works using the utf-8 character encoding
-def encode_utf8(name, table=False):
-    out = bytes()
+def encode_utf8(name: str, table: bool = False) -> bytes:
+    out = bytearray()
     if table:
-        out += chr(0xE4)
-        out += chr(0xA1)
-        out += chr(0x80)
+        out += TABLE_PREFIX_UTF8
     name_enum = enumerate(name)
     for idx, c in name_enum:
-        if ord(c) < 0x80 and utf2mime(ord(c)) >= 0:
-            ch = utf2mime(ord(c))
+        mime = utf2mime(ord(c))
+        if ord(c) < 0x80 and mime is not None:
+            ch = mime
             next_ch = -1
             if idx + 1 < len(name):
                 if ord(name[idx + 1]) < 0x80:
-                    next_ch = utf2mime(ord(name[idx + 1]))
+                    next_mime = utf2mime(ord(name[idx + 1]))
+                    if next_mime is not None:
+                        next_ch = next_mime
             if next_ch == -1:
-                out += chr(0xE4)
-                out += chr(0xA0)
-                out += chr(0x80 | ch)
+                out.append(0xE4)
+                out.append(0xA0)
+                out.append(0x80 | ch)
             else:
-                out += chr(0xE3 + (next_ch >> 5))
-                out += chr(0xA0 ^ next_ch)
-                out += chr(0x80 | ch)
+                out.append(0xE3 + (next_ch >> 5))
+                out.append(0xA0 ^ next_ch)
+                out.append(0x80 | ch)
                 next(name_enum)
         else:
-            out += chr(c)
-    return out
+            out += c.encode()
+    return bytes(out)

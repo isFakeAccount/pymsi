@@ -1,10 +1,14 @@
+from __future__ import annotations
+
 import struct
 
 from olefile.olefile import OleStream
 
 
 class BinaryReader:
-    def __init__(self, stream: OleStream):
+    """Little-endian binary reader over an OLE stream."""
+
+    def __init__(self, stream: OleStream) -> None:
         self.stream = stream
 
     def read_u8(self) -> int:
@@ -37,14 +41,15 @@ class BinaryReader:
     def read_f64_le(self) -> float:
         return struct.unpack("<d", self.stream.read(8))[0]
 
-    def read_bytes(self, size) -> bytes:
+    def read_bytes(self, size: int) -> bytes:
         return self.stream.read(size)
 
-    def seek(self, offset):
+    def seek(self, offset: int) -> None:
         self.stream.seek(offset)
 
     def size(self) -> int:
-        return self.stream.size
+        # olefile sets ``size`` as an instance attribute without type info.
+        return self.stream.size  # pyright: ignore[reportAttributeAccessIssue]
 
     def tell(self) -> int:
         return self.stream.tell()

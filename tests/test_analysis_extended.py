@@ -34,9 +34,7 @@ def powershell_encoded(text, encoding="utf-16-le"):
 
 def test_default_preview_is_four_kib_and_terminal_output_is_bounded():
     assert DEFAULT_PREVIEW_BYTES == 4096
-    package = FakePackage(
-        {"CustomAction": [{"Action": "LargeInlineScript", "Type": 37, "Target": "A" * 5000}]}
-    )
+    package = FakePackage({"CustomAction": [{"Action": "LargeInlineScript", "Type": 37, "Target": "A" * 5000}]})
 
     action = analyze_package(package).custom_actions[0]
 
@@ -52,12 +50,8 @@ def test_encoded_powershell_from_custom_action_data_is_decoded_and_traversed():
     encoded = powershell_encoded(plaintext)
     package = FakePackage(
         {
-            "Directory": [
-                {"Directory": "INSTALLDIR", "Directory_Parent": None, "DefaultDir": "App"}
-            ],
-            "Component": [
-                {"Component": "PayloadComponent", "Directory_": "INSTALLDIR", "KeyPath": "Payload"}
-            ],
+            "Directory": [{"Directory": "INSTALLDIR", "Directory_Parent": None, "DefaultDir": "App"}],
+            "Component": [{"Component": "PayloadComponent", "Directory_": "INSTALLDIR", "KeyPath": "Payload"}],
             "File": [
                 {
                     "File": "Payload",
@@ -92,10 +86,7 @@ def test_encoded_powershell_from_custom_action_data_is_decoded_and_traversed():
     assert action.decoded_powershell.origin == "CustomActionData"
     assert action.decoded_powershell.encoding == "utf-16-le"
     assert action.decoded_powershell.text_preview == plaintext
-    assert (
-        action.decoded_powershell.sha256
-        == hashlib.sha256(plaintext.encode("utf-16-le")).hexdigest()
-    )
+    assert action.decoded_powershell.sha256 == hashlib.sha256(plaintext.encode("utf-16-le")).hexdigest()
     assert "powershell" in action.launchers
     assert "cmd" in action.launchers
     assert any(item.title == "Encoded PowerShell command" for item in action.findings)
@@ -113,9 +104,7 @@ def test_encoded_powershell_ascii_fallback_and_invalid_input_are_explicit():
     assert invalid is not None
     assert invalid.error.startswith("Base64 decode failed")
 
-    metadata_only = decode_powershell_command(
-        f"powershell.exe -enc {ascii_payload}", preview_bytes=0
-    )
+    metadata_only = decode_powershell_command(f"powershell.exe -enc {ascii_payload}", preview_bytes=0)
     assert metadata_only is not None
     assert metadata_only.text_preview is None
     assert metadata_only.truncated
@@ -170,10 +159,7 @@ def test_reglocator_and_appsearch_are_linked_to_custom_action_use():
     assert search.registry_view == "64-bit"
     assert search.initial_values == (("FOUND_TOOL", r"C:\Fallback\tool.exe"),)
     assert search.referenced_by_custom_actions == ("RunFoundTool",)
-    assert any(
-        finding.title == "CustomAction references a registry-backed AppSearch result"
-        for finding in analysis.findings
-    )
+    assert any(finding.title == "CustomAction references a registry-backed AppSearch result" for finding in analysis.findings)
     assert "Registry-backed AppSearch facts" in format_analysis(analysis)
 
 
@@ -214,9 +200,7 @@ def test_setproperty_destination_is_not_misreported_as_appsearch_dependency():
                     "Type": 0,
                 }
             ],
-            "CustomAction": [
-                {"Action": "OverwriteSearch", "Type": 51, "Source": "MixedCase", "Target": "x"}
-            ],
+            "CustomAction": [{"Action": "OverwriteSearch", "Type": 51, "Source": "MixedCase", "Target": "x"}],
         }
     )
 
@@ -297,9 +281,7 @@ def test_registry_persistence_categories_are_precise_and_machine_readable():
     )
 
     analysis = analyze_package(package)
-    categories = {
-        category for write in analysis.registry_writes for category in write.persistence_categories
-    }
+    categories = {category for write in analysis.registry_writes for category in write.persistence_categories}
 
     assert "Image File Execution Options debugger" in categories
     assert "AppInit DLL loading" in categories

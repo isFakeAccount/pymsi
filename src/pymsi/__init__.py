@@ -1,9 +1,13 @@
-try:
-    from ._version import __version__, __version_tuple__
-except ModuleNotFoundError:
-    __version__ = ""
-    __version_tuple__ = ()
+from __future__ import annotations
 
-from .analysis import *  # noqa: F401,F403
-from .msi import *  # noqa: F403
-from .package import Package  # noqa: F401
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _pkg_version
+
+try:
+    __version__ = _pkg_version("pymsi")
+except PackageNotFoundError:
+    __version__ = ""
+
+from pymsi.analysis import *  # noqa: F401,F403
+from pymsi.msi import *  # noqa: F403
+from pymsi.package import Package  # noqa: F401

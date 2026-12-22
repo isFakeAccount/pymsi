@@ -1,7 +1,10 @@
-import datetime
-from typing import List, Optional
+from __future__ import annotations
 
-from .propset import PropertySet
+import datetime
+
+from olefile.olefile import OleStream
+
+from pymsi.propset import PropertySet
 
 FMTID = b"\xe0\x85\x9f\xf2\xf9\x4f\x68\x10\xab\x91\x08\x00\x2b\x27\xb3\xd9"
 
@@ -29,42 +32,42 @@ PROPERTY_SECURITY = 19
 
 
 class Summary:
-    def __init__(self, stream):
+    def __init__(self, stream: OleStream) -> None:
         self.properties = PropertySet(stream)
         if self.properties.fmtid != FMTID:
             raise ValueError("Invalid format identifier for Summary Info stream")
 
-    def arch(self):
+    def arch(self) -> str | None:
         value = self.properties.get(PROPERTY_TEMPLATE)
         if isinstance(value, str):
             return value.split(";")[0].strip()
         return None
 
-    def author(self):
+    def author(self) -> str | None:
         value = self.properties.get(PROPERTY_AUTHOR)
         if isinstance(value, str):
             return value
         return None
 
-    def comments(self):
+    def comments(self) -> str | None:
         value = self.properties.get(PROPERTY_COMMENTS)
         if isinstance(value, str):
             return value
         return None
 
-    def creating_application(self):
+    def creating_application(self) -> str | None:
         value = self.properties.get(PROPERTY_CREATING_APP)
         if isinstance(value, str):
             return value
         return None
 
-    def creation_time(self):
+    def creation_time(self) -> datetime.datetime | None:
         value = self.properties.get(PROPERTY_CREATION_TIME)
         if isinstance(value, datetime.datetime):
             return value
         return None
 
-    def languages(self) -> Optional[List[int]]:
+    def languages(self) -> list[int] | None:
         value = self.properties.get(PROPERTY_TEMPLATE)
         if isinstance(value, str):
             template = value.split(";")
@@ -73,32 +76,32 @@ class Summary:
             return []
         return None
 
-    def subject(self):
+    def subject(self) -> str | None:
         value = self.properties.get(PROPERTY_SUBJECT)
         if isinstance(value, str):
             return value
         return None
 
-    def title(self):
+    def title(self) -> str | None:
         value = self.properties.get(PROPERTY_TITLE)
         if isinstance(value, str):
             return value
         return None
 
-    def uuid(self):
+    def uuid(self) -> str | None:
         value = self.properties.get(PROPERTY_UUID)
         if isinstance(value, str):
             return value
         return None
 
-    def word_count(self):
+    def word_count(self) -> int | None:
         value = self.properties.get(PROPERTY_WORD_COUNT)
         if isinstance(value, int):
             return value
         return None
 
-    def __str__(self):
-        props = []
+    def __str__(self) -> str:
+        props: list[tuple[str, object]] = []
         if self.arch():
             props.append(("arch", self.arch()))
         if self.author():

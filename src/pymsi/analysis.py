@@ -1,7 +1,8 @@
 """Static MSI behavior analysis built on the low-level CustomAction decoder.
 
-The analyzer reports capabilities, package facts, and items that may deserve
-review.  A review priority is triage guidance only; it is not a malware verdict.
+The analyzer reports capabilities, package facts, and items that may deserve review. A review priority is triage
+guidance only; it is not a malware verdict.
+
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ import binascii
 import hashlib
 import re
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import (
     Any,
@@ -25,7 +27,7 @@ from typing import (
     Tuple,
 )
 
-from .msi.custom_action import (
+from pymsi.msi.custom_action import (
     ActionInvocation,
     CustomActionCollection,
     CustomActionRecord,
@@ -267,9 +269,7 @@ class RegistrySearchInfo:
             "result_kind": self.result_kind,
             "registry_view": self.registry_view,
             "signature_is_file": self.signature_is_file,
-            "initial_values": [
-                {"property": name, "value": value} for name, value in self.initial_values
-            ],
+            "initial_values": [{"property": name, "value": value} for name, value in self.initial_values],
             "referenced_by_custom_actions": list(self.referenced_by_custom_actions),
             "warnings": list(self.warnings),
         }
@@ -354,9 +354,7 @@ class CustomActionInfo:
             "binary": self.binary.to_dict() if self.binary else None,
             "script_preview": self.script_preview,
             "script_preview_truncated": self.script_preview_truncated,
-            "decoded_powershell": (
-                self.decoded_powershell.to_dict() if self.decoded_powershell else None
-            ),
+            "decoded_powershell": (self.decoded_powershell.to_dict() if self.decoded_powershell else None),
             "findings": [item.to_dict() for item in self.findings],
         }
 
@@ -377,10 +375,7 @@ class PackageAnalysis:
         priorities: DefaultDict[str, int] = defaultdict(int)
         for finding in self.findings:
             priorities[finding.review_priority] += 1
-        invoked = sum(
-            any(invocation.allowed for invocation in action.invocations)
-            for action in self.custom_actions
-        )
+        invoked = sum(any(invocation.allowed for invocation in action.invocations) for action in self.custom_actions)
         unresolved = sum(action.unresolved_reason is not None for action in self.custom_actions)
         return {
             "custom_actions": [item.to_dict() for item in self.custom_actions],
@@ -394,18 +389,10 @@ class PackageAnalysis:
                 "custom_action_count": len(self.custom_actions),
                 "invoked_action_count": invoked,
                 "unreferenced_action_count": len(self.custom_actions) - invoked,
-                "script_action_count": sum(
-                    action.type_info.kind in ("jscript", "vbscript")
-                    for action in self.custom_actions
-                ),
-                "deferred_action_count": sum(
-                    action.type_info.execution in ("deferred", "rollback", "commit")
-                    for action in self.custom_actions
-                ),
+                "script_action_count": sum(action.type_info.kind in ("jscript", "vbscript") for action in self.custom_actions),
+                "deferred_action_count": sum(action.type_info.execution in ("deferred", "rollback", "commit") for action in self.custom_actions),
                 "finding_count": len(self.findings),
-                "persistence_finding_count": sum(
-                    finding.category == "persistence" for finding in self.findings
-                ),
+                "persistence_finding_count": sum(finding.category == "persistence" for finding in self.findings),
                 "unresolved_reference_count": unresolved,
                 "registry_write_count": len(self.registry_writes),
                 "registry_search_count": len(self.registry_searches),
@@ -417,7 +404,7 @@ class PackageAnalysis:
 
 
 def _table_rows(table: Any) -> List[Mapping[str, Any]]:
-    iterator = getattr(table, "iter", None)
+    iterator: Callable[..., Any] | None = getattr(table, "iter", None)
     if callable(iterator):
         try:
             return list(iterator(True))
@@ -468,11 +455,7 @@ def _build_paths(
         for row in component_rows
         if row.get("Component") is not None and row.get("Directory_") is not None
     }
-    directory_paths = {
-        str(row.get("Directory")): f"[{row.get('Directory')}]"
-        for row in directory_rows
-        if row.get("Directory") is not None
-    }
+    directory_paths = {str(row.get("Directory")): f"[{row.get('Directory')}]" for row in directory_rows if row.get("Directory") is not None}
 
     def directory_path(key: str) -> str:
         return directory_paths.get(key, f"[{key}]")
@@ -485,16 +468,9 @@ def _build_paths(
         component = row.get("Component_")
         directory = component_directories.get(str(component)) if component is not None else None
         file_name = _long_name(row.get("FileName")) or str(file_key)
-        file_paths[str(file_key)] = (
-            f"{directory_path(directory)}\\{file_name}"
-            if directory
-            else f"[#{file_key}] ({file_name})"
-        )
+        file_paths[str(file_key)] = f"{directory_path(directory)}\\{file_name}" if directory else f"[#{file_key}] ({file_name})"
 
-    component_paths = {
-        component: directory_path(directory)
-        for component, directory in component_directories.items()
-    }
+    component_paths = {component: directory_path(directory) for component, directory in component_directories.items()}
     return file_paths, component_paths, directory_paths
 
 
@@ -658,9 +634,9 @@ def decode_powershell_command(
 ) -> Optional[DecodedPowerShellCommand]:
     """Decode a PowerShell EncodedCommand argument when one is present.
 
-    The command must first be recognized as a PowerShell or pwsh invocation.
-    The returned plaintext is bounded even though the hash and decoded size
-    describe the complete decoded byte string.
+    The command must first be recognized as a PowerShell or pwsh invocation. The returned plaintext is bounded even
+    though the hash and decoded size describe the complete decoded byte string.
+
     """
 
     if preview_bytes < 0:
@@ -688,6 +664,7 @@ def decode_powershell_command(
 
     encoding: Optional[str] = None
     text: Optional[str] = None
+    candidates: tuple[str, ...]
     if decoded.startswith((b"\xff\xfe", b"\xfe\xff")):
         candidates = ("utf-16", "utf-8-sig", "utf-8", "utf-16-le")
     else:
@@ -697,11 +674,7 @@ def decode_powershell_command(
         # syntax generally produces NUL bytes in the odd positions.  Prefer
         # UTF-8 when that signal is absent so short ASCII payloads do not turn
         # into valid-looking but meaningless UTF-16 text.
-        candidates = (
-            ("utf-16-le", "utf-8-sig", "utf-8")
-            if odd_zero_ratio >= 0.20
-            else ("utf-8-sig", "utf-8", "utf-16-le")
-        )
+        candidates = ("utf-16-le", "utf-8-sig", "utf-8") if odd_zero_ratio >= 0.20 else ("utf-8-sig", "utf-8", "utf-16-le")
     for candidate in candidates:
         try:
             text = decoded.decode(candidate)
@@ -709,7 +682,7 @@ def decode_powershell_command(
             break
         except UnicodeDecodeError:
             continue
-    if text is None:
+    if text is None or encoding is None:
         text = decoded.decode("latin-1", errors="replace")
         encoding = "latin-1"
 
@@ -746,9 +719,7 @@ def decode_powershell_command(
     )
 
 
-def _first_decoded_powershell(
-    candidates: Iterable[Tuple[str, Optional[str]]], *, preview_bytes: int
-) -> Optional[DecodedPowerShellCommand]:
+def _first_decoded_powershell(candidates: Iterable[Tuple[str, Optional[str]]], *, preview_bytes: int) -> Optional[DecodedPowerShellCommand]:
     for origin, value in candidates:
         decoded = decode_powershell_command(
             value,
@@ -855,9 +826,7 @@ def _action_findings(
                 "executable",
                 "low",
                 "Executable custom action",
-                command
-                or _source_label(type_info, source, resolved_source)
-                or "Executes a program.",
+                command or _source_label(type_info, source, resolved_source) or "Executes a program.",
                 action=action,
                 table="CustomAction",
                 reference=data_reference,
@@ -869,29 +838,18 @@ def _action_findings(
                 "nested-install",
                 "medium",
                 "Concurrent/nested installation",
-                _source_label(type_info, source, resolved_source)
-                or "Runs a concurrent installation.",
+                _source_label(type_info, source, resolved_source) or "Runs a concurrent installation.",
                 action=action,
                 table="CustomAction",
             )
         )
 
-    decoded_text = (
-        decoded_powershell.text_preview
-        if decoded_powershell is not None and decoded_powershell.error is None
-        else None
-    )
-    inspected = "\n".join(
-        part for part in (command, script_text, indirect_text, decoded_text) if part
-    )
+    decoded_text = decoded_powershell.text_preview if decoded_powershell is not None and decoded_powershell.error is None else None
+    inspected = "\n".join(part for part in (command, script_text, indirect_text, decoded_text) if part)
     command_launchers = set(_find_launchers(command))
     indirect_launchers = set(_find_launchers(indirect_text))
     for launcher in launchers:
-        priority = (
-            "high"
-            if launcher in ("powershell", "pwsh", "mshta", "rundll32", "regsvr32")
-            else "medium"
-        )
+        priority = "high" if launcher in ("powershell", "pwsh", "mshta", "rundll32", "regsvr32") else "medium"
         if launcher in command_launchers:
             detail = command or ""
         elif launcher in indirect_launchers:
@@ -915,10 +873,7 @@ def _action_findings(
         if decoded_powershell.error:
             detail = decoded_powershell.error
         else:
-            detail = (
-                f"Decoded {decoded_powershell.decoded_size} bytes as "
-                f"{decoded_powershell.encoding}; SHA-256 {decoded_powershell.sha256}."
-            )
+            detail = f"Decoded {decoded_powershell.decoded_size} bytes as {decoded_powershell.encoding}; SHA-256 {decoded_powershell.sha256}."
         if decoded_powershell.origin:
             detail = f"{decoded_powershell.origin}: {detail}"
         findings.append(
@@ -965,9 +920,7 @@ def _action_findings(
                 table="CustomAction",
             )
         )
-    if re.search(r"(?i)\bschtasks(?:\.exe)?\b.*(?:/create|\bcreate\b)", inspected) or re.search(
-        r"(?i)\b(?:register|new)-scheduledtask\b", inspected
-    ):
+    if re.search(r"(?i)\bschtasks(?:\.exe)?\b.*(?:/create|\bcreate\b)", inspected) or re.search(r"(?i)\b(?:register|new)-scheduledtask\b", inspected):
         findings.append(
             AnalysisFinding(
                 "persistence",
@@ -978,9 +931,7 @@ def _action_findings(
                 table="CustomAction",
             )
         )
-    if re.search(r"(?i)\bsc(?:\.exe)?\s+(?:create|config)\b", inspected) or re.search(
-        r"(?i)\bnew-service\b", inspected
-    ):
+    if re.search(r"(?i)\bsc(?:\.exe)?\s+(?:create|config)\b", inspected) or re.search(r"(?i)\bnew-service\b", inspected):
         findings.append(
             AnalysisFinding(
                 "persistence",
@@ -994,15 +945,9 @@ def _action_findings(
 
     if type_info.execution in ("deferred", "rollback", "commit"):
         if custom_action_data:
-            detail = "CustomActionData can be supplied by " + ", ".join(
-                item.setter_action or f"Property[{item.property_name}]"
-                for item in custom_action_data
-            )
+            detail = "CustomActionData can be supplied by " + ", ".join(item.setter_action or f"Property[{item.property_name}]" for item in custom_action_data)
         else:
-            detail = (
-                f"The action can receive CustomActionData from property {action!r}; no simple "
-                "Property row or type 51 setter was found."
-            )
+            detail = f"The action can receive CustomActionData from property {action!r}; no simple Property row or type 51 setter was found."
         findings.append(
             AnalysisFinding(
                 "indirection",
@@ -1031,10 +976,7 @@ def _action_findings(
                     "logging",
                     "low",
                     "CustomActionData source property is not listed as hidden",
-                    (
-                        f"Property {action!r} is not in MsiHiddenProperties; its value may still "
-                        "be logged when another action sets it."
-                    ),
+                    (f"Property {action!r} is not in MsiHiddenProperties; its value may still be logged when another action sets it."),
                     action=action,
                     table="Property",
                 )
@@ -1105,9 +1047,7 @@ def _registry_persistence_categories(key: str, name: Optional[str]) -> Tuple[str
     categories: List[str] = []
     if _RUN_KEY_PATH.search(key):
         categories.append("Run/RunOnce logon autostart")
-    if normalized_key.endswith(
-        r"software\microsoft\windows nt\currentversion\winlogon"
-    ) and normalized_name in {
+    if normalized_key.endswith(r"software\microsoft\windows nt\currentversion\winlogon") and normalized_name in {
         "shell",
         "userinit",
         "system",
@@ -1117,9 +1057,7 @@ def _registry_persistence_categories(key: str, name: Optional[str]) -> Tuple[str
         categories.append("Image File Execution Options debugger")
     if "active setup\\installed components\\" in normalized_key and normalized_name == "stubpath":
         categories.append("Active Setup StubPath")
-    if normalized_key.endswith(
-        r"software\microsoft\windows nt\currentversion\windows"
-    ) and normalized_name in {
+    if normalized_key.endswith(r"software\microsoft\windows nt\currentversion\windows") and normalized_name in {
         "appinit_dlls",
         "loadappinit_dlls",
     }:
@@ -1143,17 +1081,12 @@ def _registry_writes(
     result: List[RegistryWriteInfo] = []
     for row in rows:
         raw_key = _text(row.get("Key")) or ""
-        key = (
-            _resolve_formatted(raw_key, properties, file_paths, component_paths, directory_paths)
-            or raw_key
-        )
+        key = _resolve_formatted(raw_key, properties, file_paths, component_paths, directory_paths) or raw_key
         root_value = _integer(row.get("Root"))
-        root = _ROOT_NAMES.get(root_value, f"Root({root_value})")
+        root = _ROOT_NAMES.get(root_value, f"Root({root_value})") if root_value is not None else f"Root({root_value})"
         name = _text(row.get("Name"))
         value = _text(row.get("Value"))
-        resolved = _resolve_formatted(
-            value, properties, file_paths, component_paths, directory_paths
-        )
+        resolved = _resolve_formatted(value, properties, file_paths, component_paths, directory_paths)
         result.append(
             RegistryWriteInfo(
                 root=root,
@@ -1174,11 +1107,7 @@ def _registry_write_findings(writes: Sequence[RegistryWriteInfo]) -> List[Analys
         for category in write.persistence_categories:
             name = write.name or "(default)"
             value = write.resolved_value if write.resolved_value is not None else write.value
-            title = (
-                "Registry Run-key persistence"
-                if category == "Run/RunOnce logon autostart"
-                else category
-            )
+            title = "Registry Run-key persistence" if category == "Run/RunOnce logon autostart" else category
             findings.append(
                 AnalysisFinding(
                     "persistence",
@@ -1220,7 +1149,7 @@ def _service_install_findings(
             directory_paths,
         )
         start = _integer(row.get("StartType"))
-        start_label = start_types.get(start, f"start type {start}")
+        start_label = start_types.get(start, f"start type {start}") if start is not None else f"start type {start}"
         detail = f"Installs service {name!r} with {start_label} startup"
         component = _text(row.get("Component_"))
         binary_path = component_file_paths.get(component or "")
@@ -1272,9 +1201,7 @@ def _service_controls(
 ) -> Tuple[ServiceControlInfo, ...]:
     installed_names: Set[str] = set()
     for row in service_install_rows:
-        name = _resolve_formatted(
-            _text(row.get("Name")), properties, file_paths, component_paths, directory_paths
-        )
+        name = _resolve_formatted(_text(row.get("Name")), properties, file_paths, component_paths, directory_paths)
         if name:
             installed_names.add(name.lower())
 
@@ -1282,19 +1209,12 @@ def _service_controls(
     for row in rows:
         identifier = _text(row.get("ServiceControl")) or "(unnamed)"
         name = _text(row.get("Name")) or ""
-        resolved_name = (
-            _resolve_formatted(name, properties, file_paths, component_paths, directory_paths)
-            or name
-        )
+        resolved_name = _resolve_formatted(name, properties, file_paths, component_paths, directory_paths) or name
         event_value = _integer(row.get("Event")) or 0
         events, warnings = _decode_service_control_events(event_value)
         arguments = _text(row.get("Arguments"))
-        resolved_arguments = _resolve_formatted(
-            arguments, properties, file_paths, component_paths, directory_paths
-        )
-        start_arguments = tuple(
-            part for part in re.split(r"\[~\]|\x00", resolved_arguments or "") if part
-        )
+        resolved_arguments = _resolve_formatted(arguments, properties, file_paths, component_paths, directory_paths)
+        start_arguments = tuple(part for part in re.split(r"\[~\]|\x00", resolved_arguments or "") if part)
         wait = _integer(row.get("Wait"))
         if wait in (None, 1):
             wait_behavior = "wait up to 30 seconds for completion"
@@ -1334,11 +1254,7 @@ def _service_control_findings(controls: Sequence[ServiceControlInfo]) -> List[An
             detail += f"; {control.wait_behavior}"
             if not control.matches_installed_service:
                 detail += "; no matching ServiceInstall row was found"
-            priority = (
-                "medium"
-                if any(event.startswith(("start", "delete")) for event in control.events)
-                else "low"
-            )
+            priority = "medium" if any(event.startswith(("start", "delete")) for event in control.events) else "low"
             findings.append(
                 AnalysisFinding(
                     "service-control",
@@ -1362,9 +1278,7 @@ def _service_control_findings(controls: Sequence[ServiceControlInfo]) -> List[An
 
 
 def _startup_directory_ids(rows: Sequence[Mapping[str, Any]]) -> Set[str]:
-    directories = {
-        str(row.get("Directory")): row for row in rows if row.get("Directory") is not None
-    }
+    directories = {str(row.get("Directory")): row for row in rows if row.get("Directory") is not None}
     result: Set[str] = set()
     for directory in directories:
         current = directory
@@ -1397,16 +1311,8 @@ def _startup_shortcut_findings(
         shortcut = str(row.get("Name") or row.get("Shortcut") or "(unnamed)")
         raw_target = _text(row.get("Target")) or ""
         raw_arguments = _text(row.get("Arguments")) or ""
-        target = (
-            _resolve_formatted(raw_target, properties, file_paths, component_paths, directory_paths)
-            or raw_target
-        )
-        arguments = (
-            _resolve_formatted(
-                raw_arguments, properties, file_paths, component_paths, directory_paths
-            )
-            or raw_arguments
-        )
+        target = _resolve_formatted(raw_target, properties, file_paths, component_paths, directory_paths) or raw_target
+        arguments = _resolve_formatted(raw_arguments, properties, file_paths, component_paths, directory_paths) or raw_arguments
         detail = f"Shortcut {shortcut!r} in {directory} -> {target} {arguments}".rstrip()
         findings.append(
             AnalysisFinding(
@@ -1434,17 +1340,11 @@ def _property_references_in_action(action: CustomActionInfo, property_name: str)
     if any(value and token in value for value in values):
         return True
     if any(
-        invocation.condition
-        and re.search(
-            rf"(?<![A-Za-z0-9_]){re.escape(property_name)}(?![A-Za-z0-9_])", invocation.condition
-        )
+        invocation.condition and re.search(rf"(?<![A-Za-z0-9_]){re.escape(property_name)}(?![A-Za-z0-9_])", invocation.condition)
         for invocation in action.invocations
     ):
         return True
-    return any(
-        token in assignment.value or token in assignment.resolved_value
-        for assignment in action.custom_action_data
-    )
+    return any(token in assignment.value or token in assignment.resolved_value for assignment in action.custom_action_data)
 
 
 def _registry_searches(
@@ -1463,9 +1363,7 @@ def _registry_searches(
         property_name = _text(row.get("Property"))
         if signature and property_name:
             signature_properties[signature].append(property_name)
-    file_signatures = {
-        str(row.get("Signature")) for row in signature_rows if row.get("Signature") is not None
-    }
+    file_signatures = {str(row.get("Signature")) for row in signature_rows if row.get("Signature") is not None}
 
     result: List[RegistrySearchInfo] = []
     for row in reglocator_rows:
@@ -1491,9 +1389,7 @@ def _registry_searches(
         if signature_is_file:
             result_kind = "file matching Signature-table criteria"
             if base_type == 2:
-                row_warnings.append(
-                    "A Signature-table row takes precedence over RawValue semantics."
-                )
+                row_warnings.append("A Signature-table row takes precedence over RawValue semantics.")
         elif base_type == 2:
             result_kind = "raw registry value"
         else:
@@ -1501,17 +1397,9 @@ def _registry_searches(
         property_names = tuple(dict.fromkeys(signature_properties.get(signature, ())))
         for property_name in property_names:
             if property_name.upper() != property_name:
-                row_warnings.append(
-                    f"AppSearch property {property_name!r} is not a public all-uppercase property."
-                )
-        referenced = tuple(
-            action.action
-            for action in custom_actions
-            if any(_property_references_in_action(action, name) for name in property_names)
-        )
-        initial_values = tuple(
-            (name, properties[name]) for name in property_names if name in properties
-        )
+                row_warnings.append(f"AppSearch property {property_name!r} is not a public all-uppercase property.")
+        referenced = tuple(action.action for action in custom_actions if any(_property_references_in_action(action, name) for name in property_names))
+        initial_values = tuple((name, properties[name]) for name in property_names if name in properties)
         root_value = _integer(row.get("Root"))
         if root_value not in _REGLOCATOR_ROOT_NAMES:
             row_warnings.append(f"RegLocator Root has unsupported value {root_value!r}.")
@@ -1520,7 +1408,7 @@ def _registry_searches(
             RegistrySearchInfo(
                 signature=signature,
                 properties=property_names,
-                root=_REGLOCATOR_ROOT_NAMES.get(root_value, f"Root({root_value})"),
+                root=(_REGLOCATOR_ROOT_NAMES.get(root_value, f"Root({root_value})") if isinstance(root_value, int) else f"Root({root_value})"),
                 key=_text(row.get("Key")) or "",
                 name=name,
                 resolved_name=_resolve_formatted(
@@ -1550,12 +1438,7 @@ def _registry_search_findings(searches: Sequence[RegistrySearchInfo]) -> List[An
             pass
         else:
             properties = ", ".join(search.properties) or "an AppSearch property"
-            initial = (
-                "; initial fallback value(s): "
-                + ", ".join(f"{name}={value!r}" for name, value in search.initial_values)
-                if search.initial_values
-                else ""
-            )
+            initial = "; initial fallback value(s): " + ", ".join(f"{name}={value!r}" for name, value in search.initial_values) if search.initial_values else ""
             findings.append(
                 AnalysisFinding(
                     "environment-discovery",
@@ -1592,22 +1475,12 @@ def _analyze_custom_actions(
 
     collection = collect_custom_actions(package)
     warnings: List[str] = list(collection.warnings)
-    properties = {
-        str(row.get("Property")): str(row.get("Value") or "")
-        for row in _rows(package, "Property", warnings)
-        if row.get("Property") is not None
-    }
-    hidden_properties = {
-        item.strip()
-        for item in properties.get("MsiHiddenProperties", "").split(";")
-        if item.strip()
-    }
+    properties = {str(row.get("Property")): str(row.get("Value") or "") for row in _rows(package, "Property", warnings) if row.get("Property") is not None}
+    hidden_properties = {item.strip() for item in properties.get("MsiHiddenProperties", "").split(";") if item.strip()}
     file_rows = _rows(package, "File", warnings)
     component_rows = _rows(package, "Component", warnings)
     directory_rows = _rows(package, "Directory", warnings)
-    file_paths, component_paths, directory_paths = _build_paths(
-        file_rows, component_rows, directory_rows
-    )
+    file_paths, component_paths, directory_paths = _build_paths(file_rows, component_rows, directory_rows)
     file_ids = {str(row.get("File")) for row in file_rows if row.get("File") is not None}
 
     setters: DefaultDict[str, List[PropertyAssignment]] = defaultdict(list)
@@ -1671,9 +1544,7 @@ def _analyze_custom_actions(
             resolved_source = properties.get(source or "")
         else:
             resolved_source = source
-        resolved_target = _resolve_formatted(
-            target, properties, file_paths, component_paths, directory_paths
-        )
+        resolved_target = _resolve_formatted(target, properties, file_paths, component_paths, directory_paths)
 
         data_reference: Optional[DataReference] = None
         binary: Optional[BinaryPayloadInfo] = None
@@ -1689,23 +1560,13 @@ def _analyze_custom_actions(
             if type_info.type_number in (37, 38):
                 if target is not None:
                     encoded = target.encode("utf-8", errors="replace")
-                    script_preview, script_preview_truncated = (
-                        _decode_script(encoded, script_preview_bytes)
-                        if script_preview_bytes
-                        else (None, bool(encoded))
-                    )
+                    script_preview, script_preview_truncated = _decode_script(encoded, script_preview_bytes) if script_preview_bytes else (None, bool(encoded))
             elif type_info.source_kind == "property":
                 if resolved_source is not None:
                     encoded = resolved_source.encode("utf-8", errors="replace")
-                    script_preview, script_preview_truncated = (
-                        _decode_script(encoded, script_preview_bytes)
-                        if script_preview_bytes
-                        else (None, bool(encoded))
-                    )
+                    script_preview, script_preview_truncated = _decode_script(encoded, script_preview_bytes) if script_preview_bytes else (None, bool(encoded))
             elif binary_data is not None and script_preview_bytes:
-                script_preview, script_preview_truncated = _decode_script(
-                    binary_data, script_preview_bytes
-                )
+                script_preview, script_preview_truncated = _decode_script(binary_data, script_preview_bytes)
 
         command = _command_parts(type_info, resolved_source, resolved_target)
 
@@ -1731,9 +1592,7 @@ def _analyze_custom_actions(
                 )
             assignments.extend(setters.get(action, ()))
 
-        indirect_text = "\n".join(
-            item.resolved_value for item in assignments if item.resolved_value
-        )
+        indirect_text = "\n".join(item.resolved_value for item in assignments if item.resolved_value)
         decoded_powershell = _first_decoded_powershell(
             (
                 ("command line", command),
@@ -1748,9 +1607,7 @@ def _analyze_custom_actions(
                 command,
                 script_preview,
                 indirect_text,
-                decoded_powershell.text_preview
-                if decoded_powershell is not None and decoded_powershell.error is None
-                else None,
+                decoded_powershell.text_preview if decoded_powershell is not None and decoded_powershell.error is None else None,
             )
             if part
         )
@@ -1806,32 +1663,20 @@ def analyze_custom_actions(
 ) -> Tuple[CustomActionInfo, ...]:
     """Interpret CustomAction rows in a Package-like object."""
 
-    actions, _collection, _warnings = _analyze_custom_actions(
-        package, script_preview_bytes=script_preview_bytes
-    )
+    actions, _collection, _warnings = _analyze_custom_actions(package, script_preview_bytes=script_preview_bytes)
     return actions
 
 
-def analyze_package(
-    package: Any, *, script_preview_bytes: int = DEFAULT_PREVIEW_BYTES
-) -> PackageAnalysis:
+def analyze_package(package: Any, *, script_preview_bytes: int = DEFAULT_PREVIEW_BYTES) -> PackageAnalysis:
     """Produce a lightweight static behavior overview of an MSI package."""
 
-    custom_actions, collection, action_warnings = _analyze_custom_actions(
-        package, script_preview_bytes=script_preview_bytes
-    )
+    custom_actions, collection, action_warnings = _analyze_custom_actions(package, script_preview_bytes=script_preview_bytes)
     warnings = list(action_warnings)
-    properties = {
-        str(row.get("Property")): str(row.get("Value") or "")
-        for row in _rows(package, "Property", warnings)
-        if row.get("Property") is not None
-    }
+    properties = {str(row.get("Property")): str(row.get("Value") or "") for row in _rows(package, "Property", warnings) if row.get("Property") is not None}
     file_rows = _rows(package, "File", warnings)
     component_rows = _rows(package, "Component", warnings)
     directory_rows = _rows(package, "Directory", warnings)
-    file_paths, component_paths, directory_paths = _build_paths(
-        file_rows, component_rows, directory_rows
-    )
+    file_paths, component_paths, directory_paths = _build_paths(file_rows, component_rows, directory_rows)
     component_file_paths = _component_file_paths(file_rows, component_rows, file_paths)
     startup_directories = _startup_directory_ids(directory_rows)
 
@@ -1899,9 +1744,7 @@ def analyze_package(
     )
 
 
-def analyze_installer(
-    package: Any, *, script_preview_bytes: int = DEFAULT_PREVIEW_BYTES
-) -> PackageAnalysis:
+def analyze_installer(package: Any, *, script_preview_bytes: int = DEFAULT_PREVIEW_BYTES) -> PackageAnalysis:
     """Alias for :func:`analyze_package` using installer-oriented terminology."""
 
     return analyze_package(package, script_preview_bytes=script_preview_bytes)
@@ -1927,8 +1770,7 @@ def format_analysis(analysis: PackageAnalysis) -> str:
         flags = f" · {', '.join(item.type_info.flags)}" if item.type_info.flags else ""
         lines.append(f'CustomAction "{item.action}"')
         lines.append(
-            f"  Type {item.type_info.value} ({item.type_info.value:#06x}) · "
-            f"type number {item.type_info.type_number} · {item.type_info.summary}{flags}"
+            f"  Type {item.type_info.value} ({item.type_info.value:#06x}) · type number {item.type_info.type_number} · {item.type_info.summary}{flags}"
         )
         lines.append(f"  Return: {item.type_info.return_processing}")
         source = _source_label(item.type_info, item.source, item.resolved_source)
@@ -1937,42 +1779,25 @@ def format_analysis(analysis: PackageAnalysis) -> str:
         if item.unresolved_reason:
             lines.append(f"  Unresolved: {item.unresolved_reason}")
         if item.binary:
-            lines.append(
-                f"  Payload: {item.binary.size} bytes · {item.binary.format} · "
-                f"SHA-256 {item.binary.sha256}"
-            )
+            lines.append(f"  Payload: {item.binary.size} bytes · {item.binary.format} · SHA-256 {item.binary.sha256}")
         if item.entrypoint:
             lines.append(f"  Entry point/function: {item.entrypoint}")
-        if (
-            item.resolved_target
-            and not item.command
-            and not item.entrypoint
-            and item.type_info.kind not in ("jscript", "vbscript")
-        ):
+        if item.resolved_target and not item.command and not item.entrypoint and item.type_info.kind not in ("jscript", "vbscript"):
             lines.append(f"  Target: {item.resolved_target}")
         if item.type_info.extended_type:
-            lines.append(
-                f"  ExtendedType {item.type_info.extended_type} "
-                f"({item.type_info.extended_type:#06x})"
-            )
+            lines.append(f"  ExtendedType {item.type_info.extended_type} ({item.type_info.extended_type:#06x})")
         if item.command:
             lines.append("  Command line")
             lines.extend(_indent_lines(item.command))
         if item.launchers:
-            lines.append(
-                "  Launcher references (command, script, or CustomActionData): "
-                + ", ".join(item.launchers)
-            )
+            lines.append("  Launcher references (command, script, or CustomActionData): " + ", ".join(item.launchers))
         if item.decoded_powershell:
             decoded = item.decoded_powershell
             origin = f" from {decoded.origin}" if decoded.origin else ""
             if decoded.error:
                 lines.append(f"  Encoded PowerShell{origin}: {decoded.error}")
             elif decoded.text_preview is not None:
-                lines.append(
-                    f"  Decoded PowerShell{origin} ({decoded.decoded_size} bytes, {decoded.encoding}, "
-                    f"SHA-256 {decoded.sha256})"
-                )
+                lines.append(f"  Decoded PowerShell{origin} ({decoded.decoded_size} bytes, {decoded.encoding}, SHA-256 {decoded.sha256})")
                 lines.extend(_indent_lines(decoded.text_preview))
         if item.script_preview:
             truncated = " (truncated)" if item.script_preview_truncated else ""
@@ -1991,18 +1816,9 @@ def format_analysis(analysis: PackageAnalysis) -> str:
         if item.custom_action_data:
             lines.append("  Deferred action reads CustomActionData:")
             for assignment in item.custom_action_data:
-                setter = (
-                    f' set by CustomAction "{assignment.setter_action}"'
-                    if assignment.setter_action
-                    else ""
-                )
-                lines.append(
-                    f"    Property[{assignment.property_name}]{setter} -> "
-                    f"{assignment.resolved_value}"
-                )
-        review_items = [
-            finding for finding in item.findings if finding.category not in ("executable", "script")
-        ]
+                setter = f' set by CustomAction "{assignment.setter_action}"' if assignment.setter_action else ""
+                lines.append(f"    Property[{assignment.property_name}]{setter} -> {assignment.resolved_value}")
+        review_items = [finding for finding in item.findings if finding.category not in ("executable", "script")]
         if review_items:
             lines.append("  Review items:")
             for finding in review_items:
@@ -2012,10 +1828,7 @@ def format_analysis(analysis: PackageAnalysis) -> str:
         lines.append("")
 
     package_findings = [
-        finding
-        for finding in analysis.findings
-        if finding.action is None
-        and finding.category not in ("environment-discovery", "service-control")
+        finding for finding in analysis.findings if finding.action is None and finding.category not in ("environment-discovery", "service-control")
     ]
     if package_findings:
         lines.append("Package-level review items")
@@ -2028,31 +1841,16 @@ def format_analysis(analysis: PackageAnalysis) -> str:
         lines.append("Registry-backed AppSearch facts")
         for search in analysis.registry_searches:
             properties = ", ".join(search.properties) or "(no AppSearch property found)"
-            name = (
-                search.resolved_name
-                if search.resolved_name is not None
-                else search.name
-                if search.name is not None
-                else "(default)"
-            )
+            name = search.resolved_name if search.resolved_name is not None else search.name if search.name is not None else "(default)"
             lines.append(
                 f"  {properties} <- {search.root}\\{search.key} value {name!r} · "
                 f"{search.locator_kind} · result: {search.result_kind} · "
                 f"{search.registry_view} view"
             )
             if search.initial_values:
-                lines.append(
-                    "    Initial fallback: "
-                    + ", ".join(
-                        f"{property_name}={value!r}"
-                        for property_name, value in search.initial_values
-                    )
-                )
+                lines.append("    Initial fallback: " + ", ".join(f"{property_name}={value!r}" for property_name, value in search.initial_values))
             if search.referenced_by_custom_actions:
-                lines.append(
-                    "    [medium review] Referenced by CustomAction(s): "
-                    f"{', '.join(search.referenced_by_custom_actions)}"
-                )
+                lines.append(f"    [medium review] Referenced by CustomAction(s): {', '.join(search.referenced_by_custom_actions)}")
             for warning in search.warnings:
                 lines.append(f"    Warning: {warning}")
         lines.append("")
@@ -2061,11 +1859,7 @@ def format_analysis(analysis: PackageAnalysis) -> str:
         lines.append("ServiceControl facts")
         for control in analysis.service_controls:
             events = ", ".join(control.events) or "no recognized event bits"
-            priority = (
-                "medium"
-                if any(event.startswith(("start", "delete")) for event in control.events)
-                else "low"
-            )
+            priority = "medium" if any(event.startswith(("start", "delete")) for event in control.events) else "low"
             lines.append(f"  [{priority} review] {control.resolved_name}: {events}")
             if control.start_arguments:
                 lines.append(f"    Start arguments: {', '.join(control.start_arguments)}")

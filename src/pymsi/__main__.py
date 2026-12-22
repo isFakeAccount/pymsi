@@ -3,16 +3,19 @@
 # https://github.com/mdsteele/rust-msi/blob/master/src/internal/streamname.rs
 # https://stackoverflow.com/questions/9734978/view-msi-strings-in-binary
 
+from __future__ import annotations
+
 import argparse
 import json
 import sys
 import traceback
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import List
 
 import pymsi
+from pymsi import streamname
 from pymsi.msi.directory import Directory
+from pymsi.package import Package
 from pymsi.thirdparty.refinery.cab import CabFolder
 
 # System Folder Properties: https://learn.microsoft.com/en-us/windows/win32/msi/property-reference#system-folder-properties
@@ -46,7 +49,16 @@ system_folder_properties = (
 )
 
 
-def extract_root(root: Directory, output: Path, is_root: bool = True):
+def extract_root(root: Directory, output: Path, is_root: bool = True) -> None:
+    """Extract the files installed under a directory tree into a folder.
+
+    :param root: Directory tree whose component files should be extracted.
+    :param output: Folder to create and write the extracted files into.
+    :param is_root: Whether *root* is the MSI root directory; root children get special folder naming (system folder
+        properties, GUID suffixes).
+
+    """
+
     if not output.exists():
         output.mkdir(parents=True, exist_ok=True)
 
@@ -72,32 +84,50 @@ def extract_root(root: Directory, output: Path, is_root: bool = True):
         extract_root(child, output / folder_name, False)
 
 
-def run_tables(args, package):
-    for k in package.ole.root.kids:
-        name, is_table = pymsi.streamname.decode_unicode(k.name)
+def run_tables(args: argparse.Namespace, package: Package) -> None:
+    """List all tables and streams stored in the MSI file."""
+
+    ole = package.ole
+    if ole is None:
+        print("Error: MSI package is not loaded.")
+        sys.exit(1)
+
+    # olefile sets ``kids`` as an instance attribute without type info.
+    for k in ole.root.kids:  # pyright: ignore[reportAttributeAccessIssue, reportOptionalMemberAccess]
+        name, is_table = streamname.decode_unicode(k.name)
         if is_table:
             print(f"Table: {name}")
         else:
             print(f"Stream: {repr(name)}")
 
 
-def run_dump(args, package):
-    msi = pymsi.Msi(package, load_data=True, strict=args.strict)
+def run_dump(args: argparse.Namespace, package: Package) -> None:
+    """Print the component, directory, and file tree stored in the MSI file."""
+
+    msi = pymsi.Msi(package, load_data=True)
     msi.pretty_print()
 
 
-def run_test(args, package):
+def run_test(args: argparse.Namespace, package: Package) -> None:
+    """Check whether the file is a valid MSI file."""
+
     try:
-        pymsi.Msi(package, load_data=True, strict=args.strict)
-    except Exception as e:
+        pymsi.Msi(package, load_data=True)
+    except Exception:
         print(f"Invalid .msi file: {package.path}")
         traceback.print_exc()
     else:
         print(f"Valid .msi file: {package.path}")
 
 
-def run_suminfo(args, package):
+def run_suminfo(args: argparse.Namespace, package: Package) -> None:
+    """Print the Summary Information stream properties."""
+
     summary = package.summary
+    if summary is None:
+        print("No summary information stream found.")
+        return
+
     print(f"Title: {summary.title() or ''}")
     print(f"Subject: {summary.subject() or ''}")
     print(f"Author: {summary.author() or ''}")
@@ -110,7 +140,9 @@ def run_suminfo(args, package):
     print(f"Word Count: {summary.word_count() or ''}")
 
 
-def run_customactions(args, package):
+def run_customactions(args: argparse.Namespace, package: Package) -> None:
+    """Decode custom actions and static invocation sites."""
+
     collection = pymsi.collect_custom_actions(package)
     if args.json:
         print(json.dumps(collection.to_dict(), indent=2, ensure_ascii=False))
@@ -118,7 +150,9 @@ def run_customactions(args, package):
         print(pymsi.format_custom_actions(collection), end="")
 
 
-def run_analyze(args, package):
+def run_analyze(args: argparse.Namespace, package: Package) -> None:
+    """Summarize installer behavior for review."""
+
     analysis = pymsi.analyze_package(package, script_preview_bytes=args.script_preview_bytes)
     if args.json:
         print(json.dumps(analysis.to_dict(), indent=2, ensure_ascii=False))
@@ -126,12 +160,14 @@ def run_analyze(args, package):
         print(pymsi.format_analysis(analysis), end="")
 
 
-def run_extract(args, package):
+def run_extract(args: argparse.Namespace, package: Package) -> None:
+    """Extract all files from the MSI file and its cabinet archives."""
+
     print(f"Loading MSI file: {package.path}")
 
-    msi = pymsi.Msi(package, load_data=True, strict=args.strict)
+    msi = pymsi.Msi(package, load_data=True)
 
-    folders: List[CabFolder] = []
+    folders: list[CabFolder] = []
     for media in msi.medias.values():
         if media.cabinet and media.cabinet.disks:
             for disk in media.cabinet.disks.values():
@@ -146,9 +182,7 @@ def run_extract(args, package):
     msi_root_dir = msi.root
     if len(msi.roots) > 1:
         if not args.root_id:
-            print(
-                f"Warning: MSI file has multiple root directories: {[r.id for r in msi.roots]}. Defaulting to {msi_root_dir.id}"
-            )
+            print(f"Warning: MSI file has multiple root directories: {[r.id for r in msi.roots]}. Defaulting to {msi_root_dir.id}")
         else:
             found_matching_root = False
             for root in msi.roots:
@@ -157,12 +191,10 @@ def run_extract(args, package):
                     msi_root_dir = root
                     break
             if not found_matching_root:
-                print(
-                    f"Error: Root directory with ID '{args.root_id}' not found. Available root directories: {[r.id for r in msi.roots]}"
-                )
+                print(f"Error: Root directory with ID '{args.root_id}' not found. Available root directories: {[r.id for r in msi.roots]}")
                 sys.exit(1)
 
-    futures = {}
+    futures: dict[Future, CabFolder] = {}
     executor = ThreadPoolExecutor()
     completed_count = 0
     try:
@@ -180,8 +212,8 @@ def run_extract(args, package):
                     end="",
                     flush=True,
                 )
-            except KeyboardInterrupt as e:
-                raise e
+            except KeyboardInterrupt:
+                raise
             except Exception as e:
                 print(f"\nError decompressing folder {futures[future]}: {e}", flush=True)
     finally:
@@ -195,7 +227,9 @@ def run_extract(args, package):
     print(f"Files extracted from {package.path}")
 
 
-def main():
+def main() -> None:
+    """Run the pymsi command-line interface."""
+
     parser = argparse.ArgumentParser(description="Inspect and extract Windows MSI installer files")
     parser.add_argument("--version", action="version", version=f"pymsi {pymsi.__version__}")
 
@@ -210,55 +244,36 @@ def main():
     msi_parser = argparse.ArgumentParser(add_help=False)
     msi_parser.add_argument("msi_file", type=Path, help="Path to the MSI file")
 
-    # Parent parser for strict mode options
-    strict_parser = argparse.ArgumentParser(add_help=False)
-    strict_parser.add_argument(
-        "--strict",
-        action=argparse.BooleanOptionalAction,
-        default=True,
-        help="Enforce strict MSI validation (use --no-strict to relax checks). Default is True.",
-    )
-
     # tables
-    tables_parser = subparsers.add_parser(
-        "tables", parents=[msi_parser], help="List all tables in the MSI file"
-    )
+    tables_parser = subparsers.add_parser("tables", parents=[msi_parser], help="List all tables in the MSI file")
     tables_parser.set_defaults(func=run_tables)
 
     # dump
-    dump_parser = subparsers.add_parser(
-        "dump", parents=[msi_parser, strict_parser], help="Dump the contents of the MSI file"
-    )
+    dump_parser = subparsers.add_parser("dump", parents=[msi_parser], help="Dump the contents of the MSI file")
     dump_parser.set_defaults(func=run_dump)
 
     # test
-    test_parser = subparsers.add_parser(
-        "test", parents=[msi_parser, strict_parser], help="Check if the file is a valid MSI file"
-    )
+    test_parser = subparsers.add_parser("test", parents=[msi_parser], help="Check if the file is a valid MSI file")
     test_parser.set_defaults(func=run_test)
 
     # suminfo
-    suminfo_parser = subparsers.add_parser(
-        "suminfo", parents=[msi_parser], help="Print summary information"
-    )
+    suminfo_parser = subparsers.add_parser("suminfo", parents=[msi_parser], help="Print summary information")
     suminfo_parser.set_defaults(func=run_suminfo)
 
     # customactions
     customactions_parser = subparsers.add_parser(
         "customactions",
         aliases=["ca"],
-        parents=[msi_parser, strict_parser],
+        parents=[msi_parser],
         help="Decode custom actions and static invocation sites",
     )
-    customactions_parser.add_argument(
-        "--json", action="store_true", help="Write machine-readable JSON"
-    )
+    customactions_parser.add_argument("--json", action="store_true", help="Write machine-readable JSON")
     customactions_parser.set_defaults(func=run_customactions)
 
     # analyze
     analyze_parser = subparsers.add_parser(
         "analyze",
-        parents=[msi_parser, strict_parser],
+        parents=[msi_parser],
         help="Summarize installer behavior for review",
     )
     analyze_parser.add_argument("--json", action="store_true", help="Write machine-readable JSON")
@@ -266,17 +281,14 @@ def main():
         "--script-preview-bytes",
         type=int,
         default=pymsi.DEFAULT_PREVIEW_BYTES,
-        help=(
-            "Maximum bytes retained for script and decoded PowerShell previews "
-            f"(default: {pymsi.DEFAULT_PREVIEW_BYTES})"
-        ),
+        help=(f"Maximum bytes retained for script and decoded PowerShell previews (default: {pymsi.DEFAULT_PREVIEW_BYTES})"),
     )
     analyze_parser.set_defaults(func=run_analyze)
 
     # extract
     extract_parser = subparsers.add_parser(
         "extract",
-        parents=[msi_parser, strict_parser],
+        parents=[msi_parser],
         help="Extract files from the MSI file",
     )
     extract_parser.add_argument(
@@ -306,8 +318,7 @@ def main():
         if not args.msi_file.exists():
             print(f"Error: File '{args.msi_file}' not found.")
             sys.exit(1)
-        strict = getattr(args, "strict", False)
-        package = pymsi.Package(args.msi_file, strict=strict)
+        package = pymsi.Package(args.msi_file)
         try:
             args.func(args, package)
         except KeyboardInterrupt:

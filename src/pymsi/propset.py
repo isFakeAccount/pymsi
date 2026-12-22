@@ -1,14 +1,19 @@
-from typing import Dict
+from __future__ import annotations
 
+import datetime
+
+from olefile.olefile import OleStream
+
+from pymsi.codepage import CodePage
 from pymsi.constants import BOM, PROPERTY_CODEPAGE
+from pymsi.reader import BinaryReader
+from pymsi.timestamp import to_datetime
 
-from .codepage import CodePage
-from .reader import BinaryReader
-from .timestamp import to_datetime
+PropValue = int | str | datetime.datetime | None
 
 
 class PropertySet:
-    def __init__(self, stream):
+    def __init__(self, stream: OleStream) -> None:
         reader = BinaryReader(stream)
         bom = reader.read_u16_le()
         if bom != BOM:
@@ -36,7 +41,7 @@ class PropertySet:
         reader.seek(section_offset)
         section_size = reader.read_u32_le()
         num_props = reader.read_u32_le()
-        prop_offsets = {}
+        prop_offsets: dict[int, int] = {}
         for _ in range(num_props):
             name = reader.read_u32_le()
             offset = reader.read_u32_le()
@@ -54,23 +59,21 @@ class PropertySet:
         else:
             self.codepage = CodePage.DEFAULT
 
-        self.properties: Dict[int, PropertyValue] = {}
+        self.properties: dict[int, PropertyValue] = {}
         for name, offset in prop_offsets.items():
             reader.seek(section_offset + offset)
             value = PropertyValue(reader, self.codepage)
             if value.min_version > file_version:
-                raise ValueError(
-                    f"Property {name} ({value.type}) version {value.min_version} is not supported by file version {file_version}"
-                )
+                raise ValueError(f"Property {name} ({value.type}) version {value.min_version} is not supported by file version {file_version}")
             self.properties[name] = value
 
-    def get(self, name: int):
+    def get(self, name: int) -> PropValue:
         prop = self.properties.get(name)
         if prop is not None:
             return prop.value
         return None
 
-    def __getitem__(self, name: int):
+    def __getitem__(self, name: int) -> PropValue:
         return self.properties[name].value
 
     def __contains__(self, name: int) -> bool:
@@ -78,9 +81,11 @@ class PropertySet:
 
 
 class PropertyValue:
-    def __init__(self, reader: BinaryReader, codepage: CodePage):
+    def __init__(self, reader: BinaryReader, codepage: CodePage) -> None:
         type_id = reader.read_u32_le()
         self.min_version = 0
+        self.type: str
+        self.value: PropValue
         if type_id == 0:
             self.type = "empty"
             self.value = None

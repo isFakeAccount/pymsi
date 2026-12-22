@@ -181,10 +181,7 @@ def test_exe_commands_follow_source_and_target_semantics():
 
 
 def test_package_analysis_resolves_indirection_scripts_and_persistence():
-    script_data = (
-        b'var s = new ActiveXObject("WScript.Shell"); '
-        b's.Run("powershell.exe -NoProfile -Command whoami");'
-    )
+    script_data = b'var s = new ActiveXObject("WScript.Shell"); s.Run("powershell.exe -NoProfile -Command whoami");'
     package = FakePackage(
         tables={
             "Property": [
@@ -231,9 +228,7 @@ def test_package_analysis_resolves_indirection_scripts_and_persistence():
                     "Action": "SetRunDropper",
                     "Type": 51,
                     "Source": "RunDropper",
-                    "Target": (
-                        'powershell.exe -nop -w hidden -enc U0dWc2JHOD0gV29ybGQ= "[#Payload]"'
-                    ),
+                    "Target": ('powershell.exe -nop -w hidden -enc U0dWc2JHOD0gV29ybGQ= "[#Payload]"'),
                 },
                 {
                     "Action": "RunDropper",
@@ -246,10 +241,7 @@ def test_package_analysis_resolves_indirection_scripts_and_persistence():
                     "Action": "CheckEnv",
                     "Type": 37,
                     "Source": None,
-                    "Target": (
-                        'var shell = new ActiveXObject("WScript.Shell"); '
-                        'shell.Run("cmd.exe /c whoami");'
-                    ),
+                    "Target": ('var shell = new ActiveXObject("WScript.Shell"); shell.Run("cmd.exe /c whoami");'),
                 },
                 {
                     "Action": "BinaryScript",
@@ -341,16 +333,12 @@ def test_package_analysis_resolves_indirection_scripts_and_persistence():
     assert r"[INSTALLFOLDER]\payload.exe" in run_key.detail
     assert r"[INSTALLFOLDER]\\payload.exe" not in run_key.detail
 
-    service = next(
-        finding for finding in package_findings if finding.title == "Service installation"
-    )
+    service = next(finding for finding in package_findings if finding.title == "Service installation")
     assert "automatic" in service.detail
     assert "binary:" in service.detail
     assert "payload.exe" in service.detail
 
-    shortcut = next(
-        finding for finding in package_findings if finding.title == "Startup-folder shortcut"
-    )
+    shortcut = next(finding for finding in package_findings if finding.title == "Startup-folder shortcut")
     assert "payload.exe" in shortcut.detail
 
     serialized = analysis.to_dict()
@@ -394,20 +382,14 @@ def test_directory_properties_add_one_separator_when_resolved():
         }
     )
 
-    details = [
-        finding.detail
-        for finding in analyze_package(package).findings
-        if finding.title == "Registry Run-key persistence"
-    ]
+    details = [finding.detail for finding in analyze_package(package).findings if finding.title == "Registry Run-key persistence"]
     assert len(details) == 2
     assert all(r"[INSTALLFOLDER]\payload.exe" in detail for detail in details)
     assert all(r"[INSTALLFOLDER]\\payload.exe" not in detail for detail in details)
 
 
 def test_malformed_type_is_reported_without_stopping_analysis():
-    package = FakePackage(
-        tables={"CustomAction": [{"Action": "Broken", "Type": "bad", "Target": "value"}]}
-    )
+    package = FakePackage(tables={"CustomAction": [{"Action": "Broken", "Type": "bad", "Target": "value"}]})
     analysis = analyze_package(package)
 
     assert len(analysis.custom_actions) == 1
@@ -460,11 +442,7 @@ def test_service_binary_is_not_guessed_from_an_ambiguous_component():
         }
     )
 
-    service = next(
-        finding
-        for finding in analyze_package(package).findings
-        if finding.title == "Service installation"
-    )
+    service = next(finding for finding in analyze_package(package).findings if finding.title == "Service installation")
     assert "binary:" not in service.detail
 
 
@@ -477,10 +455,7 @@ def test_package_analysis_finds_task_service_and_startup_persistence():
                     "Action": "CreateTask",
                     "Type": 34,
                     "Source": "SystemFolder",
-                    "Target": (
-                        'schtasks.exe /create /tn "[TaskName]" '
-                        '/tr "powershell.exe -NoProfile -Command whoami" /sc onlogon'
-                    ),
+                    "Target": ('schtasks.exe /create /tn "[TaskName]" /tr "powershell.exe -NoProfile -Command whoami" /sc onlogon'),
                 },
                 {
                     "Action": "CreateService",

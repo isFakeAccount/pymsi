@@ -1,26 +1,29 @@
-from typing import Dict, Optional
+from __future__ import annotations
+
+from typing import Any
 
 from pymsi.thirdparty.refinery.cab import Cabinet
 
 
 # https://learn.microsoft.com/en-us/windows/win32/msi/media-table
 class Media:
-    def __init__(self, row: Dict):
+    def __init__(self, row: dict[str, Any]) -> None:
         self.id: int = row["DiskId"]
         self.last_sequence: int = row["LastSequence"]
-        self.disk_prompt: Optional[str] = row["DiskPrompt"]
-        self._cabinet: Optional[str] = row["Cabinet"]
-        self.volume_label: Optional[str] = row["VolumeLabel"]
-        self.source: Optional[str] = row["Source"]
+        self.disk_prompt: str | None = row["DiskPrompt"]
+        self._cabinet: str | None = row["Cabinet"]
+        self.volume_label: str | None = row["VolumeLabel"]
+        self.source: str | None = row["Source"]
+        self.cabinet: Cabinet | None = None
 
-    def _populate(self, archive: Optional[bytes]):
+    def _populate(self, archive: bytes | None) -> None:
         if archive is None:
             self.cabinet = None
             return
-        self.cabinet = Cabinet(archive)
+        self.cabinet = Cabinet(memoryview(archive))
         self.cabinet.process()
 
-    def pretty_print(self, indent: int = 0):
+    def pretty_print(self, indent: int = 0) -> None:
         print(" " * indent + f"Media: {self.id}")
         print(" " * (indent + 2) + f"Last Sequence: {self.last_sequence}")
         if self.disk_prompt:

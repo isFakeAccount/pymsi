@@ -32,9 +32,7 @@ def read_package_mmap(file_path):
 
 
 # Test cases
-@pytest.mark.parametrize(
-    "read_package_func", [read_package_path, read_package_with_open, read_package_mmap]
-)
+@pytest.mark.parametrize("read_package_func", [read_package_path, read_package_with_open, read_package_mmap])
 def test_read_package(read_package_func):
     test_file = "powertoys.msi"
 

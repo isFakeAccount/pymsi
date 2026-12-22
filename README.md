@@ -4,13 +4,12 @@
 
 # pymsi
 
-[![PyPI](https://img.shields.io/pypi/v/pymsi)](https://pypi.org/project/pymsi/)
-[![PyPI - Downloads](https://static.pepy.tech/personalized-badge/python-msi?period=monthly&units=INTERNATIONAL_SYSTEM&left_color=GREY&right_color=GREEN&left_text=downloads%2Fmonth)](https://pypi.org/project/pymsi/)
-[![MIT License](https://img.shields.io/pypi/l/pymsi.svg)](https://github.com/nightlark/pymsi/blob/main/LICENSE)
-[![Python Versions](https://img.shields.io/pypi/pyversions/pymsi.svg)](https://pypi.org/project/pymsi/)
-[![CI](https://github.com/nightlark/pymsi/actions/workflows/ci.yml/badge.svg)](https://github.com/nightlark/pymsi/actions)
-[![Documentation Status](https://readthedocs.org/projects/pymsi/badge/?version=latest)](https://pymsi.readthedocs.io/en/latest/?badge=latest)
-[![pre-commit.ci status](https://results.pre-commit.ci/badge/github/nightlark/pymsi/main.svg)](https://results.pre-commit.ci/latest/github/nightlark/pymsi/main)
+[![Version](https://img.shields.io/badge/version-0.0.0rc3-blue)](https://github.com/isFakeAccount/pymsi)
+[![Python](https://img.shields.io/badge/python-3.11+-blue)](https://github.com/isFakeAccount/pymsi)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/isFakeAccount/pymsi/tree/main/LICENSES)
+[![CI](https://github.com/isFakeAccount/pymsi/actions/workflows/ci.yml/badge.svg)](https://github.com/isFakeAccount/pymsi/actions)
+
+This repository is a fork of [nightlark/pymsi](https://github.com/nightlark/pymsi), maintained independently of the upstream project.
 
 A pure Python library for reading and manipulating Windows Installer (MSI) files. Based on the rust msi crate and msitools utilities.
 
@@ -22,10 +21,10 @@ For more in-depth documentation on pymsi usage and the API, see the [documentati
 
 ### Installation
 
-pymsi is available on PyPI:
+This fork is not published on PyPI. Install it directly from GitHub:
 
 ```sh
-pip install pymsi
+pip install git+https://github.com/isFakeAccount/pymsi.git
 ```
 
 It is recommended to either install it in a virtual environment, or use a tool such as pipx or uv to avoid potential conflicts with other Python modules on the same system.
@@ -71,9 +70,13 @@ For more information on contributing see the [CONTRIBUTING](./CONTRIBUTING.md) f
 
 ## License
 
-pymsi is released under the MIT license. See the [LICENSE](./LICENSE)
-and [NOTICE](./NOTICE) files for details. All new contributions must be made
-under this license.
+This fork is released under the MIT license, copyright Yoshikage Kira (see
+[LICENSES/MIT-Yoshikage-Kira.txt](./LICENSES/MIT-Yoshikage-Kira.txt)). The
+original upstream project, [nightlark/pymsi](https://github.com/nightlark/pymsi),
+is MIT licensed by Lawrence Livermore National Security, LLC (see
+[LICENSES/MIT-LLNL.txt](./LICENSES/MIT-LLNL.txt) and the upstream
+[NOTICE](./NOTICE) file). All new contributions must be made under these
+licenses.
 
 SPDX-License-Identifier: MIT
 

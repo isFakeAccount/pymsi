@@ -75,8 +75,7 @@ def test_binary_column_type_detection():
 
 
 def test_binary_column_width_ignores_long_string_refs():
-    """Binary columns are 2 bytes on disk regardless of string-ref width
-    (Wine table.c bytes_per_column: MSITYPE_IS_BINARY -> 2)."""
+    """Binary columns are 2 bytes on disk regardless of string-ref width (Wine table.c bytes_per_column: MSITYPE_IS_BINARY -> 2)."""
     col = Column("Data", ICON_TYPE_BITS_DATA)
     assert col.width(long_string_refs=False) == 2
     assert col.width(long_string_refs=True) == 2
@@ -90,8 +89,7 @@ def test_icon_table_row_size_with_long_string_refs():
 
 
 def test_icon_table_qgis_scenario_parses_one_row():
-    """Reproduces the exact on-disk layout of the QGIS Icon table: a 5-byte
-    stream under long string refs holding one row ('icon.ico', present)."""
+    """Reproduces the exact on-disk layout of the QGIS Icon table: a 5-byte stream under long string refs holding one row ('icon.ico', present)."""
     table = _make_icon_table()
     pool = _make_string_pool(["icon.ico"], long_refs=True)
     # Column-major stream: Name strref (3 bytes, ref 1 -> first string) then
@@ -104,8 +102,7 @@ def test_icon_table_qgis_scenario_parses_one_row():
 
 
 def test_binary_column_short_string_refs_value_not_misread_as_string():
-    """With 2-byte refs the widths coincidentally matched, but the old code
-    decoded the binary cell as a string ref; it must stay an int marker."""
+    """With 2-byte refs the widths coincidentally matched, but the old code decoded the binary cell as a string ref; it must stay an int marker."""
     table = _make_icon_table()
     pool = _make_string_pool(["icon.ico"], long_refs=False)
     data = struct.pack("<H", 1) + struct.pack("<H", 1)  # ref 1, marker 1
