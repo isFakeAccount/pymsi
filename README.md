@@ -71,10 +71,10 @@ For more information on contributing see the [CONTRIBUTING](./CONTRIBUTING.md) f
 ## License
 
 This fork is released under the MIT license, copyright Yoshikage Kira (see
-[LICENSES/fork.txt](./LICENSES/fork.txt)). The original upstream project,
-[nightlark/pymsi](https://github.com/nightlark/pymsi), is MIT licensed by
-Lawrence Livermore National Security, LLC (see
-[LICENSES/upstream.txt](./LICENSES/upstream.txt) and the upstream
+[LICENSES/MIT-Yoshikage-Kira.txt](./LICENSES/MIT-Yoshikage-Kira.txt)). The
+original upstream project, [nightlark/pymsi](https://github.com/nightlark/pymsi),
+is MIT licensed by Lawrence Livermore National Security, LLC (see
+[LICENSES/MIT-LLNL.txt](./LICENSES/MIT-LLNL.txt) and the upstream
 [NOTICE](./NOTICE) file). All new contributions must be made under these
 licenses.
 
