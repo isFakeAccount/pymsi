@@ -74,13 +74,27 @@ Notes:
 
 ### Integration Tests (optional)
 
-`tests/test_lessmsi_integration.py` compares pymsi's output against the [LessMsi](https://github.com/activescott/lessmsi) tool (table contents, product version, and extracted files). These tests are skipped automatically unless the `lessmsi` CLI is on your `PATH` and a directory of `.msi` fixtures is available.
+`tests/test_lessmsi_integration.py` compares pymsi's output against the [LessMsi](https://github.com/activescott/lessmsi) tool: table listings, row counts and primary keys for every table, the `ProductVersion` property, and byte-for-byte extraction results.
 
-To run them, set `PYMSI_TEST_MSI_DIR` to a folder containing `.msi` files, and optionally `PYMSI_INTEGRATION_SAMPLES` to control how many of the smallest files are used:
+The test MSIs are described by `tests/msi_fixtures.json`, a curated subset of the Visual Studio installer manifest. By default they are downloaded (sha256-verified) into a local cache at `tests/.msi_cache`, with each external `.cab` placed next to its `.msi` so extraction works. The cache is reused across runs.
+
+The tests require the `lessmsi` CLI on your `PATH` (on Windows: `winget install activescott.lessmsi`). They skip automatically when it is missing or the fixtures cannot be downloaded, so the rest of the suite stays green without the tooling.
+
+Tunables:
+
+- `PYMSI_MSI_CACHE`: change the download cache directory (default: `tests/.msi_cache`).
+- `PYMSI_INTEGRATION_SAMPLES`: limit the run to the first N fixtures (default: all).
+- `PYMSI_TEST_MSI_DIR`: use your own directory of `.msi` files instead of downloading; external cabinets must sit next to their `.msi`.
 
 ```bash
-PYMSI_TEST_MSI_DIR="C:\path\to\msis" poetry run pytest tests/test_lessmsi_integration.py
+# Download the fixture set and compare (network required on first run)
+poetry run pytest tests/test_lessmsi_integration.py
+
+# Or point at a local corpus of MSIs
+$env:PYMSI_TEST_MSI_DIR = "C:\path\to\msis"; poetry run pytest tests/test_lessmsi_integration.py
 ```
+
+CI runs these tests on `windows-latest` (see `.github/workflows/ci.yml`).
 
 ## Code of Conduct
 

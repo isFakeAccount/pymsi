@@ -1,0 +1,198 @@
+{
+  "_comment": "Curated MSI fixtures for tests/test_lessmsi_integration.py. Each entry lists the MSI payload and any external cabinet payloads from the Visual Studio installer manifest (vs_installer_manifest.json, manifest_18 stable channel). CI downloads these by URL and verifies sha256.",
+  "source": "vs_installer_manifest.json (manifest_18, stable)",
+  "msis": [
+    {
+      "id": "Microsoft.VisualStudio.Debugger.ImmersiveActivateHelper.Msi",
+      "name": "immersiveactivate.msi",
+      "productVersion": "17.0.157.0",
+      "productLanguage": 1033,
+      "machineArch": null,
+      "selfContained": true,
+      "msi": {
+        "fileName": "immersiveactivate.msi",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/940dedd5-7eea-4ef3-82ec-bee31e162ef0/324078f9f6964edfba4a11c1e7940f0b4c5985b7a13a1e1be23abd2e383a2fa8/immersiveactivate.msi",
+        "sha256": "324078f9f6964edfba4a11c1e7940f0b4c5985b7a13a1e1be23abd2e383a2fa8",
+        "size": 106496
+      },
+      "cabinets": []
+    },
+    {
+      "id": "Microsoft.VisualStudio.Setup.Configuration",
+      "name": "Microsoft.VisualStudio.Setup.Configuration.msi",
+      "productVersion": "4.13.9.5698",
+      "productLanguage": 1033,
+      "machineArch": null,
+      "selfContained": true,
+      "msi": {
+        "fileName": "Microsoft.VisualStudio.Setup.Configuration.msi",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/003eaa59-89ff-4347-92b5-970d43bcc5d0/70106c68cc3ccf292f58bc9c7b2579004bf31e0e0d20494da4eb6712602f5881/Microsoft.VisualStudio.Setup.Configuration.msi",
+        "sha256": "70106c68cc3ccf292f58bc9c7b2579004bf31e0e0d20494da4eb6712602f5881",
+        "size": 1372160
+      },
+      "cabinets": []
+    },
+    {
+      "id": "Microsoft.VisualStudio.Debugger.JustInTime.Msi",
+      "name": "jitdebugger_x64.msi",
+      "productVersion": "17.0.157.0",
+      "productLanguage": 1033,
+      "machineArch": "x64",
+      "selfContained": true,
+      "msi": {
+        "fileName": "jitdebugger_x64.msi",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/940dedd5-7eea-4ef3-82ec-bee31e162ef0/2fd32dcecf43077b85bd0351f1dd8a11a0f150dd43cc02d8c60f23172e4ec3bd/jitdebugger_x64.msi",
+        "sha256": "2fd32dcecf43077b85bd0351f1dd8a11a0f150dd43cc02d8c60f23172e4ec3bd",
+        "size": 1437696
+      },
+      "cabinets": []
+    },
+    {
+      "id": "Microsoft.VisualStudio.Setup.WMIProvider",
+      "name": "Microsoft.VisualStudio.Setup.WMIProvider.msi",
+      "productVersion": "4.13.9.5698",
+      "productLanguage": 1033,
+      "machineArch": null,
+      "selfContained": true,
+      "msi": {
+        "fileName": "Microsoft.VisualStudio.Setup.WMIProvider.msi",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/003eaa59-89ff-4347-92b5-970d43bcc5d0/fce9c7f22e20b8ac114768e46a8740b54878e3c3e24f87b40e2aba333c921e76/Microsoft.VisualStudio.Setup.WMIProvider.msi",
+        "sha256": "fce9c7f22e20b8ac114768e46a8740b54878e3c3e24f87b40e2aba333c921e76",
+        "size": 2772992
+      },
+      "cabinets": []
+    },
+    {
+      "id": "Microsoft.VisualStudio.Graphics.Msi",
+      "name": "Microsoft.VisualStudio.Graphics.Msi.x64.msi",
+      "productVersion": "18.9.11915",
+      "productLanguage": 1033,
+      "machineArch": null,
+      "selfContained": false,
+      "msi": {
+        "fileName": "Microsoft.VisualStudio.Graphics.Msi.x64.msi",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/bb2a0130-3d29-484b-a4a0-eea5313ed282/ea914b9d9808fb0536d0a3aaef1d749dfad58fc77be513efb7c32462534435b8/Microsoft.VisualStudio.Graphics.Msi.x64.msi",
+        "sha256": "ea914b9d9808fb0536d0a3aaef1d749dfad58fc77be513efb7c32462534435b8",
+        "size": 49152
+      },
+      "cabinets": [
+        {
+          "fileName": "cab1.cab",
+          "url": "https://download.visualstudio.microsoft.com/download/pr/bb2a0130-3d29-484b-a4a0-eea5313ed282/26a5a210777573117b100d6a3713f0cc5da06ac0b993032c7abe874cc623159e/cab1.cab",
+          "sha256": "26a5a210777573117b100d6a3713f0cc5da06ac0b993032c7abe874cc623159e",
+          "size": 442431
+        }
+      ]
+    },
+    {
+      "id": "Microsoft.Icecap.Collection.Msi",
+      "name": "Microsoft.Icecap.Collection.Msi.msi",
+      "productVersion": "18.13.12501",
+      "productLanguage": 1033,
+      "machineArch": null,
+      "selfContained": false,
+      "msi": {
+        "fileName": "Microsoft.Icecap.Collection.Msi.msi",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/179bc6cc-99a2-4286-a3de-a1a8cdba033e/7e99c93bbf9fcb1ad656fb54bbba71a36c25297a8b9625a97765dc6fc3103713/Microsoft.Icecap.Collection.Msi.msi",
+        "sha256": "7e99c93bbf9fcb1ad656fb54bbba71a36c25297a8b9625a97765dc6fc3103713",
+        "size": 61440
+      },
+      "cabinets": [
+        {
+          "fileName": "cab1.cab",
+          "url": "https://download.visualstudio.microsoft.com/download/pr/179bc6cc-99a2-4286-a3de-a1a8cdba033e/207bbf92f40627e68b00f9c4fde0b9de6ecffd699fe164441df062f5cbe4c6cb/cab1.cab",
+          "sha256": "207bbf92f40627e68b00f9c4fde0b9de6ecffd699fe164441df062f5cbe4c6cb",
+          "size": 654007
+        }
+      ]
+    },
+    {
+      "id": "Microsoft.VisualStudio.VsWebProtocolSelector.Msi.Resources",
+      "name": "Microsoft.VisualStudio.VsWebProtocolSelector.Msi.Resources.msi",
+      "productVersion": "18.10.12106",
+      "productLanguage": 1028,
+      "machineArch": null,
+      "selfContained": false,
+      "msi": {
+        "fileName": "Microsoft.VisualStudio.VsWebProtocolSelector.Msi.Resources.msi",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/998f812c-60c8-4e45-99bd-99290a4ca8f7/03e024807fab3d40ddb7b5c783e6a7eabd999d64b58b7afe3f6da5b327833e16/Microsoft.VisualStudio.VsWebProtocolSelector.Msi.Resources.msi",
+        "sha256": "03e024807fab3d40ddb7b5c783e6a7eabd999d64b58b7afe3f6da5b327833e16",
+        "size": 221184
+      },
+      "cabinets": [
+        {
+          "fileName": "cab1.cab",
+          "url": "https://download.visualstudio.microsoft.com/download/pr/998f812c-60c8-4e45-99bd-99290a4ca8f7/d60e55b94eac9dddf3b8898c58c434f91db47af043cd7a074ca46d08519cff35/cab1.cab",
+          "sha256": "d60e55b94eac9dddf3b8898c58c434f91db47af043cd7a074ca46d08519cff35",
+          "size": 36781
+        }
+      ]
+    },
+    {
+      "id": "Microsoft.VisualCpp.CRT.ClickOnce.Msi",
+      "name": "vcpp_crt.redist.clickonce.msi",
+      "productVersion": "14.52.37029",
+      "productLanguage": 1028,
+      "machineArch": null,
+      "selfContained": false,
+      "msi": {
+        "fileName": "vcpp_crt.redist.clickonce.msi",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/aad09a18-fd5d-45d3-91e5-9fc87e932d9f/90e864ccd98adf6341137ca28357349bd4ca01094bf91a1f762366fa4de966ee/vcpp_crt.redist.clickonce.msi",
+        "sha256": "90e864ccd98adf6341137ca28357349bd4ca01094bf91a1f762366fa4de966ee",
+        "size": 204800
+      },
+      "cabinets": [
+        {
+          "fileName": "cab1.cab",
+          "url": "https://download.visualstudio.microsoft.com/download/pr/aad09a18-fd5d-45d3-91e5-9fc87e932d9f/97ce51913412fd5a93e9f4fe50e17cfe304a471f80915645288b5799d53d87fc/cab1.cab",
+          "sha256": "97ce51913412fd5a93e9f4fe50e17cfe304a471f80915645288b5799d53d87fc",
+          "size": 12436
+        }
+      ]
+    },
+    {
+      "id": "Microsoft.VisualStudio.GitHubProtocolHandler.Msi",
+      "name": "Microsoft.VisualStudio.GitHubProtocolHandler.Msi.msi",
+      "productVersion": "18.10.12106",
+      "productLanguage": 1033,
+      "machineArch": null,
+      "selfContained": false,
+      "msi": {
+        "fileName": "Microsoft.VisualStudio.GitHubProtocolHandler.Msi.msi",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/998f812c-60c8-4e45-99bd-99290a4ca8f7/080377c02605f03d7519d7dc6303b0431c4855f437ffe880dd46958651f6ce41/Microsoft.VisualStudio.GitHubProtocolHandler.Msi.msi",
+        "sha256": "080377c02605f03d7519d7dc6303b0431c4855f437ffe880dd46958651f6ce41",
+        "size": 229376
+      },
+      "cabinets": [
+        {
+          "fileName": "cab1.cab",
+          "url": "https://download.visualstudio.microsoft.com/download/pr/998f812c-60c8-4e45-99bd-99290a4ca8f7/2a039ee03155fd8d2ebbf049aa9ffc27b5db178bb6f061c3cfabfa954f6f952d/cab1.cab",
+          "sha256": "2a039ee03155fd8d2ebbf049aa9ffc27b5db178bb6f061c3cfabfa954f6f952d",
+          "size": 1411475
+        }
+      ]
+    },
+    {
+      "id": "Microsoft.DiagnosticsHub.Collection.Service",
+      "name": "Microsoft.DiagnosticsHub.Collection.Service.Msi.x64.msi",
+      "productVersion": "18.5.37003",
+      "productLanguage": 1033,
+      "machineArch": "x64",
+      "selfContained": false,
+      "msi": {
+        "fileName": "Microsoft.DiagnosticsHub.Collection.Service.Msi.x64.msi",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/eef5541c-029b-4e8b-ac54-07c2b8124ad8/2939beda17e8c52841020cc979ca92b9350f9318b06bc5115b954aa6a80ebd49/Microsoft.DiagnosticsHub.Collection.Service.Msi.x64.msi",
+        "sha256": "2939beda17e8c52841020cc979ca92b9350f9318b06bc5115b954aa6a80ebd49",
+        "size": 40960
+      },
+      "cabinets": [
+        {
+          "fileName": "cabx64_1.cab",
+          "url": "https://download.visualstudio.microsoft.com/download/pr/eef5541c-029b-4e8b-ac54-07c2b8124ad8/82f5a08f3cc9345e722818d72867b55e8ba94d32286eb5f10c836456f19ef9b5/cabx64_1.cab",
+          "sha256": "82f5a08f3cc9345e722818d72867b55e8ba94d32286eb5f10c836456f19ef9b5",
+          "size": 451091
+        }
+      ]
+    }
+  ]
+}
