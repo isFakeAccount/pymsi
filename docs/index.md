@@ -55,9 +55,13 @@ Contributing <https://github.com/nightlark/pymsi/blob/main/CONTRIBUTING.md>
 
 ## License
 
-pymsi is released under the MIT license. See the [LICENSE](./LICENSE)
-and [NOTICE](./NOTICE) files for details. All new contributions must be made
-under this license.
+This fork is released under the MIT license, copyright Yoshikage Kira (see
+[LICENSES/fork.txt](../LICENSES/fork.txt)). The original upstream project,
+[nightlark/pymsi](https://github.com/nightlark/pymsi), is MIT licensed by
+Lawrence Livermore National Security, LLC (see
+[LICENSES/upstream.txt](../LICENSES/upstream.txt) and the upstream
+[NOTICE](../NOTICE) file). All new contributions must be made under these
+licenses.
 
 SPDX-License-Identifier: MIT
 

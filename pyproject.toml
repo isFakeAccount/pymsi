@@ -28,7 +28,7 @@ dependencies = ["olefile (>=0.47,<0.48)"]
 description = "A pure Python library for reading and manipulating Windows Installer (MSI) files. Based on the rust msi crate and msitools utilities"
 keywords = ["installer", "msi", "ole", "pe"]
 license = "MIT"
-license-files = ["LICENSE", "NOTICE"]
+license-files = ["LICENSES/upstream.txt", "LICENSES/fork.txt", "NOTICE"]
 maintainers = [
     { name = "Asriel Camora", email = "asriel@camora.dev" },
     { name = "Ryan Mast", email = "mast.ryan@gmail.com" },
@@ -36,7 +36,7 @@ maintainers = [
 name = "pymsi"
 readme = "README.md"
 requires-python = ">=3.11"
-version = "0.0.0rc2"
+version = "0.0.0rc3"
 
 [project.optional-dependencies]
 dev  = ["build"]
