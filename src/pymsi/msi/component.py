@@ -1,4 +1,6 @@
-from typing import Dict
+from __future__ import annotations
+
+from typing import Any
 
 from pymsi.msi.directory import Directory
 from pymsi.msi.file import File
@@ -9,7 +11,7 @@ from pymsi.msi.shortcut import Shortcut
 
 # https://learn.microsoft.com/en-us/windows/win32/msi/component-table
 class Component:
-    def __init__(self, row: Dict):
+    def __init__(self, row: dict[str, Any]) -> None:
         self.id: str = row["Component"]
         self.guid = row["ComponentId"]
         self._directory: str = row["Directory_"]
@@ -17,28 +19,28 @@ class Component:
         self.condition: str = row["Condition"]
         self.key_path: str = row["KeyPath"]
 
-        self.files: Dict[str, "File"] = {}
-        self.shortcuts: Dict[str, "Shortcut"] = {}
-        self.registry_keys: Dict[str, "Registry"] = {}
-        self.remove_files: Dict[str, "RemoveFile"] = {}
+        self.files: dict[str, File] = {}
+        self.shortcuts: dict[str, Shortcut] = {}
+        self.registry_keys: dict[str, Registry] = {}
+        self.remove_files: dict[str, RemoveFile] = {}
 
-    def _add_file(self, file: "File"):
+    def _add_file(self, file: File) -> None:
         self.files[file.id] = file
 
-    def _add_shortcut(self, shortcut: "Shortcut"):
+    def _add_shortcut(self, shortcut: Shortcut) -> None:
         self.shortcuts[shortcut.id] = shortcut
 
-    def _add_registry_key(self, registry: "Registry"):
+    def _add_registry_key(self, registry: Registry) -> None:
         self.registry_keys[registry.id] = registry
 
-    def _add_remove_file(self, remove_file: "RemoveFile"):
+    def _add_remove_file(self, remove_file: RemoveFile) -> None:
         self.remove_files[remove_file.id] = remove_file
 
-    def _populate(self, directory_map: Dict[str, Directory]):
+    def _populate(self, directory_map: dict[str, Directory]) -> None:
         self.directory = directory_map[self._directory]
         self.directory._add_component(self)
 
-    def pretty_print(self, indent: int = 0):
+    def pretty_print(self, indent: int = 0) -> None:
         print(" " * indent + f"Component: {self.id} (GUID: {self.guid})")
         print(" " * (indent + 2) + f"Directory: {self.directory.name} ({self.directory.id})")
         print(" " * (indent + 2) + f"Attributes: {self.attributes}")

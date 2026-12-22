@@ -1,4 +1,7 @@
-from typing import Any, Dict, Optional, Type, TypeVar, Union
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any, TypeVar, cast
 
 from pymsi import streamname
 from pymsi.msi.component import Component
@@ -15,9 +18,9 @@ T = TypeVar("T")
 
 
 class Msi:
-    def __init__(self, package: Package, load_data: bool = False, strict: bool = True):
+    def __init__(self, package: Package, load_data: bool = False, strict: bool = True) -> None:
         self.package = package
-        self.warnings = []
+        self.warnings: list[str] = []
 
         self.components = self._load_map(Component, "Component")
         self.directories = self._load_map(Directory, "Directory")
@@ -46,24 +49,24 @@ class Msi:
         ]
         self.root = self._load_root(strict)
 
-    def _load_map(self, type_val: Type[T], name: str):
+    def _load_map(self, type_val: Callable[[dict[str, Any]], T], name: str) -> dict[str | int, T]:
         table = self.package.get(name)
-        ret: Union[Dict[str, T], Dict[int, T]] = {}
+        ret: dict[str | int, T] = {}
         if table is not None:
             for row in table.iter(True):
                 val = type_val(row)
-                ret[val.id] = val
+                ret[cast(Any, val).id] = val
         return ret
 
     @staticmethod
     def _populate_map(
-        map: Optional[Union[Dict[str, T], Dict[int, T]]],
-        *inputs: Union[Dict[str, Any], Dict[int, Any]],
-    ):
+        map: dict[str | int, Any] | None,
+        *inputs: dict[str | int, Any],
+    ) -> None:
         if map is None:
             return
 
-        processed = set()
+        processed: set[str | int] = set()
         while True:
             before_count = len(map)
             for key in list(map.keys()):
@@ -73,7 +76,7 @@ class Msi:
             if len(map) == before_count:
                 break
 
-    def _load_icons(self):
+    def _load_icons(self) -> None:
         table = self.package.get("Icon")
         if table is None:
             return
@@ -85,34 +88,41 @@ class Msi:
                 raise ValueError(f"Icon data stream for {icon.id!r} not found in the .msi file")
             icon._populate(data)
 
-    def _load_media(self):
+    def _load_media(self) -> None:
+        ole = self.package.ole
+        if ole is None:
+            raise ValueError("Package OLE storage is not loaded")
+
         for media in self.medias.values():
-            if media._cabinet is None:
+            cabinet = media._cabinet
+            if cabinet is None:
                 media._populate(None)
-            elif media._cabinet.startswith("#"):
+            elif cabinet.startswith("#"):
                 # Inside the .msi file
-                stream_name = streamname.encode_unicode(media._cabinet[1:])
-                if not self.package.ole.exists(stream_name):
-                    raise ValueError(
-                        f"Media file '{media._cabinet[1:]}' not found in the .msi file"
-                    )
-                with self.package.ole.openstream(stream_name) as stream:
+                stream_name = streamname.encode_unicode(cabinet[1:])
+                if not ole.exists(stream_name):
+                    raise ValueError(f"Media file '{cabinet[1:]}' not found in the .msi file")
+                with ole.openstream(stream_name) as stream:
                     media._populate(stream.read())
             else:
                 # External cabinet file
-                path = (self.package.path.parent / media._cabinet).resolve(True)
+                if self.package.path is None:
+                    raise ValueError(
+                        "External media files require the package to be opened from a file path"
+                    )
+                path = (self.package.path.parent / cabinet).resolve(True)
                 # Check for path traversal attempts
                 if self.package.path.parent not in path.parents:
                     raise ValueError(
-                        f"Media file path '{media._cabinet}' attempts to access parent directories"
+                        f"Media file path '{cabinet}' attempts to access parent directories"
                     )
 
                 if not path.is_file():
-                    raise ValueError(f"External media file '{media._cabinet}' not found")
+                    raise ValueError(f"External media file '{cabinet}' not found")
                 with path.open("rb") as f:
                     media._populate(f.read())
 
-    def _load_root(self, strict: bool):
+    def _load_root(self, strict: bool) -> Directory:
         if len(self.roots) != 1:
             # Raise error in strict mode
             if strict:
@@ -137,7 +147,7 @@ class Msi:
 
         return self.roots[0]
 
-    def pretty_print(self):
+    def pretty_print(self) -> None:
         self.root.pretty_print()
         for media in self.medias.values():
             media.pretty_print()

@@ -9,6 +9,7 @@ use these helpers without opting into findings that utilize heuristics.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any, DefaultDict, Dict, List, Mapping, Optional, Tuple
 
@@ -564,7 +565,7 @@ def decode_custom_action_type(value: Any, extended_type: Any = 0) -> CustomActio
 def _table_rows(table: Any) -> List[Mapping[str, Any]]:
     if table is None:
         return []
-    iterator = getattr(table, "iter", None)
+    iterator: Callable[..., Any] | None = getattr(table, "iter", None)
     if callable(iterator):
         try:
             return list(iterator(True))
@@ -672,10 +673,10 @@ def collect_custom_actions(package: Any) -> CustomActionCollection:
     for table_name in ACTION_SEQUENCE_TABLES:
         _present, sequence_rows = _rows(package, table_name, warnings)
         for row in sequence_rows:
-            action = _text(row.get("Action"))
-            if action not in by_name:
+            invoked_action = _text(row.get("Action"))
+            if invoked_action is None or invoked_action not in by_name:
                 continue
-            invocations[action].append(
+            invocations[invoked_action].append(
                 ActionInvocation(
                     table=table_name,
                     condition=_text(row.get("Condition")),
@@ -686,8 +687,8 @@ def collect_custom_actions(package: Any) -> CustomActionCollection:
     for table_name in ADVERTISEMENT_SEQUENCE_TABLES:
         _present, sequence_rows = _rows(package, table_name, warnings)
         for row in sequence_rows:
-            action = _text(row.get("Action"))
-            record = by_name.get(action or "")
+            advertised_action = _text(row.get("Action"))
+            record = by_name.get(advertised_action or "")
             if record is None:
                 continue
             invocations[record.action].append(
@@ -698,13 +699,13 @@ def collect_custom_actions(package: Any) -> CustomActionCollection:
     for row in control_rows:
         if str(row.get("Event") or "").lower() != "doaction":
             continue
-        action = _text(row.get("Argument"))
-        if action not in by_name:
+        control_action = _text(row.get("Argument"))
+        if control_action is None or control_action not in by_name:
             continue
         dialog = row.get("Dialog_")
         control = row.get("Control_")
         trigger = "/".join(str(part) for part in (dialog, control) if part is not None)
-        invocations[action].append(
+        invocations[control_action].append(
             ActionInvocation(
                 table="ControlEvent",
                 condition=_text(row.get("Condition")),

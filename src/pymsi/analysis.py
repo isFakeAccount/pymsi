@@ -11,6 +11,7 @@ import binascii
 import hashlib
 import re
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import (
     Any,
@@ -25,7 +26,7 @@ from typing import (
     Tuple,
 )
 
-from .msi.custom_action import (
+from pymsi.msi.custom_action import (
     ActionInvocation,
     CustomActionCollection,
     CustomActionRecord,
@@ -417,7 +418,7 @@ class PackageAnalysis:
 
 
 def _table_rows(table: Any) -> List[Mapping[str, Any]]:
-    iterator = getattr(table, "iter", None)
+    iterator: Callable[..., Any] | None = getattr(table, "iter", None)
     if callable(iterator):
         try:
             return list(iterator(True))
@@ -688,6 +689,7 @@ def decode_powershell_command(
 
     encoding: Optional[str] = None
     text: Optional[str] = None
+    candidates: tuple[str, ...]
     if decoded.startswith((b"\xff\xfe", b"\xfe\xff")):
         candidates = ("utf-16", "utf-8-sig", "utf-8", "utf-16-le")
     else:
@@ -709,7 +711,7 @@ def decode_powershell_command(
             break
         except UnicodeDecodeError:
             continue
-    if text is None:
+    if text is None or encoding is None:
         text = decoded.decode("latin-1", errors="replace")
         encoding = "latin-1"
 
@@ -1148,7 +1150,11 @@ def _registry_writes(
             or raw_key
         )
         root_value = _integer(row.get("Root"))
-        root = _ROOT_NAMES.get(root_value, f"Root({root_value})")
+        root = (
+            _ROOT_NAMES.get(root_value, f"Root({root_value})")
+            if root_value is not None
+            else f"Root({root_value})"
+        )
         name = _text(row.get("Name"))
         value = _text(row.get("Value"))
         resolved = _resolve_formatted(
@@ -1220,7 +1226,11 @@ def _service_install_findings(
             directory_paths,
         )
         start = _integer(row.get("StartType"))
-        start_label = start_types.get(start, f"start type {start}")
+        start_label = (
+            start_types.get(start, f"start type {start}")
+            if start is not None
+            else f"start type {start}"
+        )
         detail = f"Installs service {name!r} with {start_label} startup"
         component = _text(row.get("Component_"))
         binary_path = component_file_paths.get(component or "")
@@ -1520,7 +1530,11 @@ def _registry_searches(
             RegistrySearchInfo(
                 signature=signature,
                 properties=property_names,
-                root=_REGLOCATOR_ROOT_NAMES.get(root_value, f"Root({root_value})"),
+                root=(
+                    _REGLOCATOR_ROOT_NAMES.get(root_value, f"Root({root_value})")
+                    if isinstance(root_value, int)
+                    else f"Root({root_value})"
+                ),
                 key=_text(row.get("Key")) or "",
                 name=name,
                 resolved_name=_resolve_formatted(

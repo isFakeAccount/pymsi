@@ -1,14 +1,16 @@
-from typing import TYPE_CHECKING, Dict
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from .component import Component
-    from .directory import Directory
-    from .icon import Icon
+    from pymsi.msi.component import Component
+    from pymsi.msi.directory import Directory
+    from pymsi.msi.icon import Icon
 
 
 # https://learn.microsoft.com/en-us/windows/win32/msi/shortcut-table
 class Shortcut:
-    def __init__(self, row: Dict):
+    def __init__(self, row: dict[str, Any]) -> None:
         self.id: str = row["Shortcut"]
         self._directory: str = row["Directory_"]
         self.name: str = row["Name"]
@@ -21,13 +23,14 @@ class Shortcut:
         self.icon_index: int = row["IconIndex"]
         self.show_command: int = row["ShowCmd"]
         self.working_directory: str = row["WkDir"]
+        self.icon: Icon | None = None
 
     def _populate(
         self,
-        directory_map: Dict[str, "Directory"],
-        component_map: Dict[str, "Component"],
-        icon_map: Dict[str, "Icon"],
-    ):
+        directory_map: dict[str, Directory],
+        component_map: dict[str, Component],
+        icon_map: dict[str, Icon],
+    ) -> None:
         self.directory = directory_map[self._directory]
         self.directory._add_shortcut(self)
 
@@ -39,7 +42,7 @@ class Shortcut:
         else:
             self.icon = None
 
-    def pretty_print(self, indent: int = 0):
+    def pretty_print(self, indent: int = 0) -> None:
         print(" " * indent + f"Shortcut: {self.name} ({self.id})")
         print(" " * (indent + 2) + f"Target: {self.target}")
         print(" " * (indent + 2) + f"Arguments: {self.arguments}")

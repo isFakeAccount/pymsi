@@ -121,9 +121,10 @@ def download_external_files(app):
                     print(f"[pymsi]   Downloading {url} -> {filename} ...")
                     headers = {"User-Agent": "Mozilla/5.0 (compatible; pymsi-docs/1.0)"}
                     req = urllib.request.Request(url, headers=headers)
-                    with urllib.request.urlopen(req) as response, open(
-                        destination, "wb"
-                    ) as out_file:
+                    with (
+                        urllib.request.urlopen(req) as response,
+                        open(destination, "wb") as out_file,
+                    ):
                         out_file.write(response.read())
                     success = True
                 except Exception as e:

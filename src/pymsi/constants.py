@@ -1,4 +1,6 @@
 # Windows Installer MST (transform)
+from __future__ import annotations
+
 MST_CLSID = "{000c1082-0000-0000-c000-000000000046}"
 # Windows Installer MSI and MSM (merge)
 MSI_CLSID = "{000c1084-0000-0000-c000-000000000046}"

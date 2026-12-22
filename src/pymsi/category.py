@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import uuid
 
 CATEGORY_TEXT = "Text"
@@ -56,7 +58,7 @@ CATEGORIES_ALL = [
 ]
 
 
-def validate(category, data: str):
+def validate(category: str, data: str) -> bool:
     if category == CATEGORY_TEXT:
         return True
     if category == CATEGORY_UPPERCASE:
@@ -74,7 +76,7 @@ def validate(category, data: str):
         except ValueError:
             return False
     if category == CATEGORY_IDENTIFIER:
-        starts_valid = data and (data[0].isalpha() or data[0] == "_")
+        starts_valid = bool(data) and (data[0].isalpha() or data[0] == "_")
         all_valid = all(c.isalnum() or c == "_" or c == "." for c in data)
         return starts_valid and all_valid
     if category == CATEGORY_PROPERTY:

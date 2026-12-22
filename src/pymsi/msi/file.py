@@ -1,15 +1,17 @@
-from typing import TYPE_CHECKING, Dict
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
 
 from pymsi.thirdparty.refinery.cab import CabFile
 
 if TYPE_CHECKING:
-    from .component import Component
-    from .media import Media
+    from pymsi.msi.component import Component
+    from pymsi.msi.media import Media
 
 
 # https://learn.microsoft.com/en-us/windows/win32/msi/file-table
 class File:
-    def __init__(self, row: Dict):
+    def __init__(self, row: dict[str, Any]) -> None:
         self.id: str = row["File"]
         self._component: str = row["Component_"]
         self.name: str = row["FileName"]
@@ -37,7 +39,7 @@ class File:
                 return file
         raise ValueError(f"File {self.name} not found in media cabinet {self.media.cabinet}.")
 
-    def _populate(self, component_map: Dict[str, "Component"], media_map: Dict[int, "Media"]):
+    def _populate(self, component_map: dict[str, Component], media_map: dict[int, Media]) -> None:
         self.component = component_map[self._component]
         self.component._add_file(self)
 
@@ -46,7 +48,7 @@ class File:
             key=lambda m: m.last_sequence,
         )
 
-    def pretty_print(self, indent: int = 0):
+    def pretty_print(self, indent: int = 0) -> None:
         print(" " * indent + f"File: {self.name} ({self.id})")
         print(" " * (indent + 2) + f"Size: {self.size} bytes")
         print(" " * (indent + 2) + f"Version: {self.version}")

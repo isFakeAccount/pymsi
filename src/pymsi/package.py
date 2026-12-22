@@ -1,8 +1,12 @@
+from __future__ import annotations
+
 import copy
 import io
 import mmap
+from collections.abc import Iterator, Mapping
 from pathlib import Path
-from typing import Iterator, List, Mapping, Optional, Union
+from types import TracebackType
+from typing import IO, cast
 
 import olefile
 
@@ -11,29 +15,34 @@ from pymsi.category import CATEGORIES_ALL
 from pymsi.column import Column
 from pymsi.constants import STRING_DATA_TABLE_NAME, STRING_POOL_TABLE_NAME, SUMMARY_INFO_STREAM_NAME
 from pymsi.reader import BinaryReader
+from pymsi.stringpool import StringPool
+from pymsi.summary import Summary
 from pymsi.table import Table
 from pymsi.tables import TABLE_COLUMNS, TABLE_TABLES, TABLE_VALIDATION
 
-from .stringpool import StringPool
-from .summary import Summary
-
 
 class Package:
-    # TODO: consider typing.BinaryIO
-    def __init__(self, path_or_bytesio: Union[Path, io.BytesIO, mmap.mmap], strict: bool = True):
+    def __init__(self, path_or_bytesio: Path | io.BytesIO | mmap.mmap, strict: bool = True) -> None:
         if isinstance(path_or_bytesio, Path):
-            self.path = path_or_bytesio.resolve(True)
-            self.file = self.path.open("rb")
+            self.path: Path | None = path_or_bytesio.resolve(True)
+            self.file: IO[bytes] | mmap.mmap = self.path.open("rb")
         else:
             self.path = None
             self.file = path_or_bytesio
-        self.tables = {}
-        self.ole = None
-        self.summary = None
+        self.tables: dict[str, Table] = {}
+        self.ole: olefile.OleFileIO | None = None
+        self.summary: Summary | None = None
         self._load(strict=strict)
 
-    def _load(self, strict: bool):
-        self.ole = olefile.OleFileIO(self.file)
+    def _require_ole(self) -> olefile.OleFileIO:
+        """Return the OLE file object, raising if the package storage is not loaded."""
+        ole = self.ole
+        if ole is None:
+            raise RuntimeError("Package OLE storage is not loaded")
+        return ole
+
+    def _load(self, strict: bool) -> None:
+        self.ole = olefile.OleFileIO(cast(IO[bytes], self.file))
 
         with self.ole.openstream(SUMMARY_INFO_STREAM_NAME) as stream:
             self.summary = Summary(stream)
@@ -56,9 +65,10 @@ class Package:
         self.tables[TABLE_TABLES.name] = copy.copy(TABLE_TABLES)
         self.tables[TABLE_COLUMNS.name] = copy.copy(TABLE_COLUMNS)
 
-    def _read_columns(self):
-        columns = {}
-        with self.ole.openstream(TABLE_COLUMNS.stream_name()) as stream:
+    def _read_columns(self) -> dict[str, list[Column]]:
+        columns: dict[str, list[tuple[int, Column]]] = {}
+        ole = self._require_ole()
+        with ole.openstream(TABLE_COLUMNS.stream_name()) as stream:
             rows = TABLE_COLUMNS._read_rows(BinaryReader(stream), self.string_pool)
 
             for row in rows:
@@ -71,14 +81,14 @@ class Package:
                     columns[table_name] = []
                 columns[table_name].append((column_number, Column(column_name, column_typebits)))
 
-        columns = dict(
-            (name, [col[1] for col in sorted(cols, key=lambda x: x[0])])
+        return {
+            name: [col[1] for col in sorted(cols, key=lambda x: x[0])]
             for name, cols in columns.items()
-        )
-        return columns
+        }
 
-    def _read_validations(self, strict: bool):
-        if not self.ole.exists(TABLE_VALIDATION.stream_name()):
+    def _read_validations(self, strict: bool) -> None:
+        ole = self._require_ole()
+        if not ole.exists(TABLE_VALIDATION.stream_name()):
             return
 
         nonexistent_tables = {
@@ -106,7 +116,7 @@ class Package:
             "ModuleConfiguration",
         }
 
-        with self.ole.openstream(TABLE_VALIDATION.stream_name()) as stream:
+        with ole.openstream(TABLE_VALIDATION.stream_name()) as stream:
             rows = TABLE_VALIDATION._read_rows(BinaryReader(stream), self.string_pool)
             for row in rows:
                 table_name = row["Table"]
@@ -149,15 +159,16 @@ class Package:
                 if description is not None:
                     column.mark_description(description)
 
-    def get(self, name: str) -> Optional[Table]:
+    def get(self, name: str) -> Table | None:
         if name not in self.tables:
             return None
 
+        ole = self._require_ole()
         table = self.tables[name]
         if table.rows is None:
             stream_name = table.stream_name()
-            if self.ole.exists(stream_name):
-                with self.ole.openstream(table.stream_name()) as stream:
+            if ole.exists(stream_name):
+                with ole.openstream(table.stream_name()) as stream:
                     reader = BinaryReader(stream)
                     table.read_rows(reader, self.string_pool)
             else:
@@ -165,9 +176,7 @@ class Package:
                 table.read_rows(None, self.string_pool)
         return table
 
-    def get_datastream_bytes(
-        self, table_name: str, *primary_keys: Union[str, int]
-    ) -> Optional[bytes]:
+    def get_datastream_bytes(self, table_name: str, *primary_keys: str | int) -> bytes | None:
         """Return the payload bytes for an MSI Binary/OBJECT table cell.
 
         Binary payloads are stored in separate OLE streams.  Their logical
@@ -184,13 +193,14 @@ class Package:
 
         logical_name = ".".join(str(value) for value in (table_name, *primary_keys))
         stream_name = streamname.encode_unicode(logical_name, False)
-        if not self.ole.exists(stream_name):
+        ole = self._require_ole()
+        if not ole.exists(stream_name):
             return None
 
-        with self.ole.openstream(stream_name) as stream:
+        with ole.openstream(stream_name) as stream:
             return stream.read()
 
-    def get_row_datastream_bytes(self, table: Table, row: Mapping[str, object]) -> Optional[bytes]:
+    def get_row_datastream_bytes(self, table: Table, row: Mapping[str, object]) -> bytes | None:
         """Return Binary/OBJECT payload bytes for ``row`` using its primary key."""
         if not any(column.type == "binary" for column in table.columns):
             raise ValueError(f"Table {table.name!r} has no binary column")
@@ -199,7 +209,7 @@ class Package:
         if not primary_key_indices:
             raise ValueError(f"Table {table.name!r} has no primary-key columns")
 
-        primary_keys: List[Union[str, int]] = []
+        primary_keys: list[str | int] = []
         for index in primary_key_indices:
             column_name = table.columns[index].name
             value = row[column_name]
@@ -221,12 +231,17 @@ class Package:
     def __iter__(self) -> Iterator[Table]:
         return iter(self.tables.values())
 
-    def __enter__(self):
+    def __enter__(self) -> Package:
         return self
 
-    def __exit__(self, exc_type, exc_value, traceback):
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         self.close()
 
-    def close(self):
+    def close(self) -> None:
         if self.file and hasattr(self.file, "close"):
             self.file.close()
